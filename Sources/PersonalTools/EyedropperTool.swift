@@ -1,12 +1,11 @@
 import AppKit
 import PersonalToolsCore
 
-/// Global eyedropper. Command taps are observed and never swallowed.
+/// Screen loupe. A Command double-tap does not open it; the tool panel does.
 /// The 30 Hz sampler and the click/Escape tap exist only while the loupe is visible.
 final class EyedropperTool: NSObject {
     private let preferencesController: PreferencesController
     private var session: EyedropperController
-    private var detector = CommandDoubleTapDetector()
     private var lease = ExclusiveTapLease()
     private let pickerTap = PickerEventTap()
     private let loupe = LoupePanel()
@@ -20,15 +19,13 @@ final class EyedropperTool: NSObject {
     private let helpItem = NSMenuItem()
     private weak var menu: NSMenu?
 
-    private var globalMonitor: Any?
-    private var localMonitor: Any?
-    private var monitorsInstalled = false
     private var sampleTimer: Timer?
     private var lastPixel: DisplayPixel?
     private var failedSamples = 0
     private var lastLoupeFrame: UnitRect
 
     var onActivityChanged: (() -> Void)?
+    var onPhaseChanged: ((Bool) -> Void)?
     var presentAlert: ((String, (() -> Void)?) -> Void)?
 
     init(preferences: PreferencesController) {
@@ -54,7 +51,7 @@ final class EyedropperTool: NSObject {
 
     var isInspecting: Bool { session.phase == .inspecting }
 
-    /// Re-checks permission so a global monitor can be installed after the prompt.
+    /// Re-checks the screen-recording row while the feature is enabled.
     /// Does not capture the screen.
     var wantsPeriodicRefresh: Bool { preferencesController.preferences.eyedropperEnabled }
 
@@ -71,20 +68,28 @@ final class EyedropperTool: NSObject {
         if preferences.eyedropperEnabled != session.isEnabled {
             perform(session.handle(.setEnabled(preferences.eyedropperEnabled)))
         }
-        if preferences.eyedropperEnabled {
-            ensureMonitors()
-        } else {
-            removeMonitors()
-            detector.reset()
-        }
         refresh()
         onActivityChanged?()
     }
 
     func periodicRefresh() {
         guard preferencesController.preferences.eyedropperEnabled else { return }
-        ensureMonitors()
         refresh()
+    }
+
+    /// Panel row. Turns the feature on if it was off, then opens the loupe.
+    /// The caller has already closed the panel.
+    func beginFromPanel() {
+        if !preferencesController.preferences.eyedropperEnabled {
+            preferencesController.update { $0.eyedropperEnabled = true }
+        }
+        guard session.phase == .idle else { return }
+        perform(session.handle(.requestBegin))
+    }
+
+    func cancelInspection() {
+        guard session.phase == .inspecting else { return }
+        perform(session.handle(.escape))
     }
 
     func refresh() {
@@ -113,8 +118,6 @@ final class EyedropperTool: NSObject {
             _ = session.handle(.escape)
         }
         dismiss(hud: nil)
-        removeMonitors()
-        detector.reset()
     }
 
     @objc private func toggleEnabled() {
@@ -138,55 +141,8 @@ final class EyedropperTool: NSObject {
         presentAlert?(ChineseCopy.pickInstructions, nil)
     }
 
-    private func ensureMonitors() {
-        if monitorsInstalled, globalMonitor == nil, AccessibilityPermission.isTrusted {
-            removeMonitors()
-        }
-        guard !monitorsInstalled else { return }
-        monitorsInstalled = true
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
-            self?.ingest(event)
-        }
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
-            self?.ingest(event)
-            return event
-        }
-    }
-
-    private func removeMonitors() {
-        if let globalMonitor {
-            NSEvent.removeMonitor(globalMonitor)
-        }
-        if let localMonitor {
-            NSEvent.removeMonitor(localMonitor)
-        }
-        globalMonitor = nil
-        localMonitor = nil
-        monitorsInstalled = false
-    }
-
-    private func ingest(_ event: NSEvent) {
-        if event.type == .keyDown,
-           event.keyCode == InputTapSpec.escapeKeyCode,
-           session.phase == .inspecting {
-            perform(session.handle(.escape))
-        }
-        let modifiers = CocoaModifierRawValue.flags(from: event.modifierFlags.rawValue)
-        let pointer: PointerDeviceEvent
-        switch event.type {
-        case .flagsChanged:
-            pointer = .flagsChanged(modifiers, time: event.timestamp)
-        case .keyDown:
-            pointer = .keyDown(keyCode: event.keyCode, modifiers: modifiers, time: event.timestamp)
-        default:
-            return
-        }
-        if detector.receive(pointer) == .recognized {
-            perform(session.handle(.doubleCommand))
-        }
-    }
-
     private func perform(_ action: EyedropperAction) {
+        let wasInspecting = isInspecting
         switch action {
         case .none:
             break
@@ -196,6 +152,9 @@ final class EyedropperTool: NSObject {
             dismiss(hud: nil)
         case let .copy(hex):
             dismiss(hud: hex)
+        }
+        if isInspecting != wasInspecting {
+            onPhaseChanged?(isInspecting)
         }
     }
 

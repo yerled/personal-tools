@@ -96,6 +96,10 @@ case "$ZIP_LISTING" in
   *"Contents/MacOS/PersonalTools"*) ;;
   *) fail "zip is missing the executable" ;;
 esac
+case "$ZIP_LISTING" in
+  *"personal-tools-log"*) ;;
+  *) fail "zip is missing personal-tools-log" ;;
+esac
 
 note "sha256:"
 shasum -a 256 "${ZIP[0]}" "${DMG[0]}" | tee -a "$REPORT"

@@ -6,6 +6,7 @@ final class SettingsWindowController: NSWindowController {
     private let scrollToggle = NSButton(checkboxWithTitle: ChineseCopy.reverseWheel, target: nil, action: nil)
     private let horizontalToggle = NSButton(checkboxWithTitle: ChineseCopy.reverseHorizontal, target: nil, action: nil)
     private let eyedropperToggle = NSButton(checkboxWithTitle: ChineseCopy.eyedropperToggle, target: nil, action: nil)
+    private let logToggle = NSButton(checkboxWithTitle: ChineseCopy.logToggle, target: nil, action: nil)
     private let loginToggle = NSButton(checkboxWithTitle: ChineseCopy.launchAtLogin, target: nil, action: nil)
     var onChanged: (() -> Void)?
 
@@ -48,6 +49,7 @@ final class SettingsWindowController: NSWindowController {
         horizontalToggle.state = values.reverseHorizontalScroll ? .on : .off
         horizontalToggle.isEnabled = values.scrollFlipEnabled
         eyedropperToggle.state = values.eyedropperEnabled ? .on : .off
+        logToggle.state = values.logServiceEnabled ? .on : .off
         switch LoginItemController.status {
         case .enabled:
             loginToggle.state = .on
@@ -72,6 +74,8 @@ final class SettingsWindowController: NSWindowController {
         horizontalToggle.action = #selector(toggleHorizontal)
         eyedropperToggle.target = self
         eyedropperToggle.action = #selector(toggleEyedropper)
+        logToggle.target = self
+        logToggle.action = #selector(toggleLog)
         loginToggle.target = self
         loginToggle.action = #selector(toggleLogin)
 
@@ -86,6 +90,10 @@ final class SettingsWindowController: NSWindowController {
         stack.addArrangedSubview(body(ChineseCopy.settingsPickHelp))
         stack.addArrangedSubview(button(ChineseCopy.openScreenRecording, action: #selector(openScreen)))
         stack.addArrangedSubview(button(ChineseCopy.openAccessibility, action: #selector(openAccessibility)))
+
+        stack.addArrangedSubview(heading(ChineseCopy.logSection))
+        stack.addArrangedSubview(logToggle)
+        stack.addArrangedSubview(body(ChineseCopy.logHelp))
 
         stack.addArrangedSubview(heading("通用"))
         stack.addArrangedSubview(loginToggle)
@@ -153,6 +161,11 @@ final class SettingsWindowController: NSWindowController {
 
     @objc private func toggleEyedropper() {
         preferences.update { $0.eyedropperEnabled = eyedropperToggle.state == .on }
+        onChanged?()
+    }
+
+    @objc private func toggleLog() {
+        preferences.update { $0.logServiceEnabled = logToggle.state == .on }
         onChanged?()
     }
 

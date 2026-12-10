@@ -1,8 +1,15 @@
 import AppKit
+import Darwin
+import PersonalToolsCore
 
 @main
 enum PersonalToolsMain {
     static func main() {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments.first == "log" {
+            let code = LogCLI.run(arguments: arguments, root: DebugLogLocation.defaultRoot)
+            Darwin.exit(code)
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

@@ -2,9 +2,11 @@ import XCTest
 @testable import PersonalToolsCore
 
 final class EyedropperSessionTests: XCTestCase {
-    func testDoubleCommandBeginsAndASecondOneCancels() {
+    func testDoubleCommandDoesNotBeginAndCancelsAnOpenLoupe() {
         var session = EyedropperController()
-        XCTAssertEqual(session.handle(.doubleCommand), .begin)
+        XCTAssertEqual(session.handle(.doubleCommand), .none)
+        XCTAssertEqual(session.phase, .idle)
+        XCTAssertEqual(session.handle(.requestBegin), .begin)
         XCTAssertEqual(session.phase, .inspecting)
         XCTAssertEqual(session.handle(.doubleCommand), .cancel)
         XCTAssertEqual(session.phase, .idle)
@@ -12,7 +14,7 @@ final class EyedropperSessionTests: XCTestCase {
 
     func testClickCopiesUppercaseHexAndReturnsToIdle() {
         var session = EyedropperController()
-        _ = session.handle(.doubleCommand)
+        _ = session.handle(.requestBegin)
         let action = session.handle(.click(RGBAPixel(r: 0x1A, g: 0x2B, b: 0x3C)))
         XCTAssertEqual(action, .copy("#1A2B3C"))
         XCTAssertEqual(session.phase, .idle)
@@ -27,7 +29,7 @@ final class EyedropperSessionTests: XCTestCase {
 
     func testEscapeCancelsAnOpenLoupe() {
         var session = EyedropperController()
-        _ = session.handle(.doubleCommand)
+        _ = session.handle(.requestBegin)
         XCTAssertEqual(session.handle(.escape), .cancel)
         XCTAssertEqual(session.phase, .idle)
     }
@@ -35,9 +37,10 @@ final class EyedropperSessionTests: XCTestCase {
     func testDisabledSessionIgnoresTheGestureAndDropsAnOpenLoupe() {
         var session = EyedropperController()
         XCTAssertEqual(session.handle(.setEnabled(false)), .none)
+        XCTAssertEqual(session.handle(.requestBegin), .none)
         XCTAssertEqual(session.handle(.doubleCommand), .none)
         _ = session.handle(.setEnabled(true))
-        _ = session.handle(.doubleCommand)
+        _ = session.handle(.requestBegin)
         XCTAssertEqual(session.handle(.setEnabled(false)), .cancel)
         XCTAssertFalse(session.isEnabled)
         XCTAssertEqual(session.phase, .idle)

@@ -1,11 +1,13 @@
 # 个人工具
 
-macOS 菜单栏小工具。两个功能各自开关，选择会记住：
+macOS 菜单栏小工具。功能各自开关，选择会记住：
 
 - **反转鼠标滚轮**。触控板和妙控鼠标保持系统「自然滚动」。逻辑来自 [mouse-scroll-flip](https://github.com/yerled/mouse-scroll-flip)（MIT，yerled），见 `THIRD_PARTY_NOTICES.md`。
-- **屏幕取色**。连按两次 Command 键（每次都是按下再松开）。放大镜跟随指针，准星是当前像素，旁边是实时颜色。点击把 `#RRGGBB` 复制到剪贴板，Esc 取消。
+- **工具面板**。连按两次 Command 键（每次都是按下再松开）打开或关闭。面板里一行一个工具。
+- **屏幕取色**。在面板里点「取色器」。放大镜跟随指针，准星是当前像素，旁边是实时颜色。点击把 `#RRGGBB` 复制到剪贴板，Esc 取消。
+- **本机日志**。只监听 `127.0.0.1:9473` 的 `POST /ingest/<会话号>`。日志目录是 `/Users/yuanguanglong/Documents/grok/debug-logs/`。上次开着，下次启动应用会自动开；上次关着就不会开。
 
-界面是中文。没有账号、没有遥测、不会联网。
+界面是中文。没有账号、没有遥测、日志服务不监听外网。
 
 最低系统：**macOS 13**。二进制是 **arm64 + x86_64**。安装包是 **临时签名（ad-hoc）**，**没有 Apple 公证**。没有使用付费开发者证书。
 
@@ -33,14 +35,28 @@ macOS 菜单栏小工具。两个功能各自开关，选择会记住：
 
 | 菜单 | 作用 |
 | --- | --- |
+| 打开工具面板 | 和连按两次 Command 一样。 |
 | 反转鼠标滚轮 | 开关滚轮反转。默认打开。 |
 | 同时反转水平滚动 | 滚轮左右倾斜。默认关闭。 |
-| 启用屏幕取色 | 开关取色。默认打开。 |
-| 取色说明… | 双击 Command 的规则。 |
+| 启用屏幕取色 | 开关取色。默认打开。点面板里的「取色器」也会重新打开它。 |
+| 日志服务 | 启动或停止本机 ingest。默认关闭。 |
+| 取色说明… | Command 连按和取色的规则。 |
 | 登录时启动 | 登录后打开。 |
 | 设置… | 同一组开关。 |
 
-取色不会占用普通快捷键。按住 Command、Command-C、Command-Tab、Command-Shift 都不会打开放大镜。滚轮事件不在取色监听的范围内。只有放大镜出现时，才会吃掉这一下左键和 Esc。
+连按 Command 不会直接取色，也不会占用普通快捷键。按住 Command、Command-C、Command-Tab、Command-Shift 都不会打开面板。滚轮事件不在取色监听的范围内。只有放大镜出现时，才会吃掉这一下左键和 Esc。
+
+读日志（应用不用在前台）：
+
+```sh
+"/Applications/个人工具.app/Contents/MacOS/PersonalTools" log list
+"/Applications/个人工具.app/Contents/MacOS/PersonalTools" log show <会话号>
+"/Applications/个人工具.app/Contents/MacOS/PersonalTools" log show <会话号> --hypothesis H1
+"/Applications/个人工具.app/Contents/MacOS/PersonalTools" log show <会话号> --query 关键词
+"/Applications/个人工具.app/Contents/MacOS/PersonalTools" log clear <会话号>
+```
+
+面板里的「复制接入说明」包含 ingest 地址、incoming 文件、正式日志路径和上面的命令。
 
 有些鼠标的「平滑滚动」会被系统标成连续滚动，看起来和触控板一样，因此不会被反转。关掉厂商软件里的平滑滚动后，齿格滚轮才会反转。
 
@@ -66,14 +82,16 @@ GitHub Actions 工作流 `.github/workflows/build.yml` 在 `macos-26` 上跑测�
 
 - Command 两次按下/松开的时间窗口
 - Command-C、Command-Tab、按住、Shift/Option/Control 不会误触发
+- 连按打开或关闭工具面板，不会直接开始取色；Escape 关闭面板或放大镜
 - 滚轮事件不会打断这个手势，也不会被手势监听吃掉
 - Cocoa / Quartz 坐标、Retina 像素、多显示器接缝、取样矩形、放大镜位置
 - 取色状态机、HEX、偏好默认值和各开关互不影响
+- 本机日志的 JSON / NDJSON、半行 incoming、轮转、CORS、127.0.0.1 绑定，以及 `log list/show/clear`
 - 事件 tap 的掩码：滚轮 tap 只有滚轮；取色 tap 只有左键和 keyDown，且只在放大镜出现时吞掉左键和 Esc
 
 macOS 工作流额外核对 `CGEventType`、修饰键掩码，以及像素缓冲的上下方向，并检查成品的架构、最低系统版本和 ad-hoc 签名。
 
-没有在真机上点过菜单、滚轮或取色放大镜，也没有看过系统权限弹窗。这些在下面的说明里标成未验证。
+没有在真机上点过菜单、工具面板、滚轮或取色放大镜，也没有看过系统权限弹窗。面板外观、连按手感和取色衔接都还没在 Mac 桌面上验证。
 
 ---
 
@@ -82,7 +100,8 @@ macOS 工作流额外核对 `CGEventType`、修饰键掩码，以及像素缓冲
 Menu-bar utilities for macOS 13 or later:
 
 - Reverse a discrete mouse wheel, leaving trackpad and Magic Mouse natural scrolling alone. Derived from [mouse-scroll-flip](https://github.com/yerled/mouse-scroll-flip) (MIT).
-- Pick a screen color by double-tapping Command (two press-and-release cycles). The loupe magnifies pixels with a crosshair and a live HEX value. Click copies `#RRGGBB`. Escape cancels.
+- Double-tap Command to open or close a tool panel. The eyedropper row opens the loupe. Click copies `#RRGGBB`. Escape cancels.
+- A localhost debug ingest server on `127.0.0.1:9473`. Logs are stored in `/Users/yuanguanglong/Documents/grok/debug-logs/`. The last on/off switch is restored at launch.
 
 The app UI is Chinese. There is no account, telemetry, or network client.
 
@@ -96,7 +115,7 @@ xattr -dr com.apple.quarantine "/Applications/个人工具.app"
 
 Grant Accessibility and Screen Recording. Leave Natural scrolling on. Quit the standalone Mouse Scroll Flip app so the wheel is not inverted twice.
 
-Holding Command, or using Command with another key, does not open the loupe. Scroll events are not part of the picker tap. Escape and the selecting click are consumed only while the loupe is visible.
+Holding Command, or using Command with another key, does not open the panel. The loupe starts from the eyedropper row. Scroll events are not part of the picker tap. Escape and the selecting click are consumed only while the loupe is visible. The log command is `PersonalTools log list`.
 
 ```sh
 swift test

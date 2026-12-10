@@ -13,14 +13,19 @@ public enum EyedropperAction: Equatable, Sendable {
 }
 
 public enum EyedropperEvent: Equatable, Sendable {
+    /// A recognized Command double-tap. This does not open the loupe.
+    /// While the loupe is already up, it cancels, matching Escape.
     case doubleCommand
+    /// The tool panel's eyedropper row. This is the only way to open the loupe.
+    case requestBegin
     case click(RGBAPixel)
     case escape
     case setEnabled(Bool)
 }
 
-/// Picker session. A double Command tap begins it, a second one cancels,
-/// a click copies HEX, and Escape cancels. Disabled sessions ignore the gesture.
+/// Picker session. The panel asks it to begin. A click copies HEX, and Escape
+/// cancels. A Command double-tap never starts it. Disabled sessions ignore
+/// `requestBegin` until the panel turns the feature back on.
 public struct EyedropperController: Equatable, Sendable {
     public private(set) var phase: EyedropperPhase
     public private(set) var isEnabled: Bool
@@ -40,11 +45,11 @@ public struct EyedropperController: Equatable, Sendable {
             }
             return .none
         case .doubleCommand:
-            guard isEnabled else { return .none }
-            if phase == .inspecting {
-                phase = .idle
-                return .cancel
-            }
+            guard phase == .inspecting else { return .none }
+            phase = .idle
+            return .cancel
+        case .requestBegin:
+            guard isEnabled, phase == .idle else { return .none }
             phase = .inspecting
             return .begin
         case let .click(pixel):

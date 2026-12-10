@@ -74,6 +74,8 @@ sed \
   "$ROOT/packaging/Info.plist" > "$APP/Contents/Info.plist"
 
 "$ROOT/scripts/make-icon.sh" "$APP/Contents/Resources/AppIcon.icns"
+cp "$ROOT/packaging/personal-tools-log" "$APP/Contents/Resources/personal-tools-log"
+chmod 755 "$APP/Contents/Resources/personal-tools-log"
 
 # Ad-hoc signature. There is no Developer ID certificate and no notarization ticket.
 codesign --force --sign - "$APP/Contents/MacOS/PersonalTools"
@@ -85,6 +87,8 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 cp "$ROOT/packaging/OPEN-ME.txt" "$STAGE/OPEN-ME.txt"
+cp "$ROOT/packaging/personal-tools-log" "$STAGE/personal-tools-log"
+chmod 755 "$STAGE/personal-tools-log"
 cp "$ROOT/LICENSE" "$STAGE/LICENSE.txt"
 cp "$ROOT/THIRD_PARTY_NOTICES.md" "$STAGE/THIRD_PARTY_NOTICES.txt"
 
@@ -96,6 +100,8 @@ trap 'rm -rf "$DMG_ROOT"' EXIT
 mkdir -p "$DMG_ROOT"
 cp -R "$APP" "$DMG_ROOT/"
 cp "$ROOT/packaging/OPEN-ME.txt" "$DMG_ROOT/OPEN-ME.txt"
+cp "$ROOT/packaging/personal-tools-log" "$DMG_ROOT/personal-tools-log"
+chmod 755 "$DMG_ROOT/personal-tools-log"
 cp "$ROOT/LICENSE" "$DMG_ROOT/LICENSE.txt"
 cp "$ROOT/THIRD_PARTY_NOTICES.md" "$DMG_ROOT/THIRD_PARTY_NOTICES.txt"
 ln -s /Applications "$DMG_ROOT/Applications"

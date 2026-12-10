@@ -32,6 +32,8 @@ final class PreferencesController {
             return preferences.reverseHorizontalScroll
         case ToolPreferences.eyedropperEnabledKey:
             return preferences.eyedropperEnabled
+        case ToolPreferences.logServiceEnabledKey:
+            return preferences.logServiceEnabled
         default:
             return false
         }

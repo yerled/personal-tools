@@ -1,10 +1,11 @@
 个人工具
 ========
 
-菜单栏里的两个功能：
+菜单栏里的功能：
 
 1. 反转普通鼠标滚轮，触控板和妙控鼠标保持 macOS「自然滚动」。
-2. 连按两次 Command 键（按下再松开）取色。放大镜跟随指针，点击复制 HEX，Esc 取消。
+2. 连按两次 Command 键（按下再松开）打开或关闭工具面板。再点「取色器」才进入放大镜。点击复制 HEX，Esc 取消。
+3. 本机日志服务，只监听 127.0.0.1:9473。日志在 /Users/yuanguanglong/Documents/grok/debug-logs/ 。
 
 这个安装包是临时签名（ad-hoc），没有付费的 Apple 开发者证书，也没有公证（notarization）。
 从网络下载后，macOS 第一次打开时会拦截。这是 Gatekeeper 的正常反应，不是文件坏了。
@@ -24,10 +25,19 @@
 5. 让「自然滚动」保持打开：系统设置 → 鼠标，以及系统设置 → 触控板。
 6. 如果还在运行单独的 Mouse Scroll Flip，请退出它。两份一起运行会把滚轮翻转两次。
 
+工具面板
+--------
+快速连按两次 Command 打开面板，再连按一次或按 Esc 关闭。
+按住不放，或和 C、Tab 等键一起按，不会打开。
+面板里可以开关滚轮反转、进入取色、启动或停止日志服务。
+日志读取命令在面板的「复制接入说明」里。安装后也可以执行：
+
+"/Applications/个人工具.app/Contents/MacOS/PersonalTools" log list
+
 取色
 ----
-快速连按两次 Command。按住不放，或和 C、Tab 等键一起按，不会触发。
-只有放大镜出现时，左键和 Esc 才会被取色器使用。平时的快捷键和滚轮不会被拦截。
+在面板里点「取色器」。放大镜出现之后，点击复制 HEX，Esc 取消。
+只有这时，左键和 Esc 才会被取色器使用。
 
 登录时启动用的是系统的「登录项」。请把应用留在「应用程序」文件夹。
 
@@ -38,8 +48,10 @@ Personal Tools
 Menu-bar utilities:
 
 1. Reverse a normal mouse wheel. Trackpad and Magic Mouse keep macOS natural scrolling.
-2. Double-tap the Command key (press and release, twice) to pick a screen color.
-   The loupe follows the pointer. Click copies a HEX value. Escape cancels.
+2. Double-tap Command (press and release, twice) to open or close the tool panel.
+   Choose the eyedropper row to open the loupe. Click copies HEX. Escape cancels.
+3. A localhost debug log on 127.0.0.1:9473. Files live in
+   /Users/yuanguanglong/Documents/grok/debug-logs/ .
 
 This build is ad-hoc signed. It is not notarized and it does not use a paid
 Apple Developer certificate. macOS quarantines the download. That Gatekeeper

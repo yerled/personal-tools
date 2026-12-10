@@ -8,6 +8,7 @@ final class PreferencesTests: XCTestCase {
         XCTAssertTrue(loaded.scrollFlipEnabled)
         XCTAssertFalse(loaded.reverseHorizontalScroll)
         XCTAssertTrue(loaded.eyedropperEnabled)
+        XCTAssertFalse(loaded.logServiceEnabled)
     }
 
     func testExplicitFalseIsNotTreatedAsMissing() {
@@ -16,6 +17,7 @@ final class PreferencesTests: XCTestCase {
         XCTAssertFalse(loaded.scrollFlipEnabled)
         XCTAssertTrue(loaded.eyedropperEnabled)
         XCTAssertFalse(loaded.reverseHorizontalScroll)
+        XCTAssertFalse(loaded.logServiceEnabled)
     }
 
     func testTogglesAreIndependent() {
@@ -25,12 +27,14 @@ final class PreferencesTests: XCTestCase {
         store.save(preferences)
         preferences = store.load()
         preferences.reverseHorizontalScroll = true
+        preferences.logServiceEnabled = true
         store.save(preferences)
 
         let loaded = store.load()
         XCTAssertTrue(loaded.scrollFlipEnabled)
         XCTAssertTrue(loaded.reverseHorizontalScroll)
         XCTAssertFalse(loaded.eyedropperEnabled)
+        XCTAssertTrue(loaded.logServiceEnabled)
         XCTAssertEqual(Set(store.values.keys), Set(ToolPreferences.logicalKeys))
     }
 
@@ -39,7 +43,8 @@ final class PreferencesTests: XCTestCase {
         let preferences = ToolPreferences(
             scrollFlipEnabled: false,
             reverseHorizontalScroll: true,
-            eyedropperEnabled: false
+            eyedropperEnabled: false,
+            logServiceEnabled: true
         )
         store.save(preferences)
         XCTAssertEqual(store.load(), preferences)
