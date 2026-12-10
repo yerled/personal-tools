@@ -1,0 +1,4 @@
+时间戳页移植自 FeHelper：
+https://github.com/zxlie/FeHelper
+
+已去掉扩展依赖与品牌/升级提示，可 file:// 离线使用。

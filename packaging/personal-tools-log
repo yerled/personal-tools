@@ -1,0 +1,15 @@
+#!/bin/bash
+# Read or clear Personal Tools debug sessions from the log files.
+# Works while the menu-bar app is running. It does not start the GUI.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+if [[ -x "$HERE/../MacOS/PersonalTools" ]]; then
+  exec "$HERE/../MacOS/PersonalTools" log "$@"
+fi
+if [[ -x "$HERE/个人工具.app/Contents/MacOS/PersonalTools" ]]; then
+  exec "$HERE/个人工具.app/Contents/MacOS/PersonalTools" log "$@"
+fi
+
+echo "找不到个人工具。请从应用程序里的个人工具.app 调用，或把这个脚本留在应用旁边。" >&2
+exit 1

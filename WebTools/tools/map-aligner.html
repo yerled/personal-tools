@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../favicons/map-aligner.svg" type="image/svg+xml">
+<title>地图对齐工具</title>
+<style>
+  @import url('../vendor-fonts/fonts.css');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1a1916;
+    --surface: #242320;
+    --surface2: #2e2c29;
+    --border: #3a3835;
+    --text: #f0ede8;
+    --muted: #7a7770;
+    --accent: #4ade99;
+    --accent-dim: #1f3d2e;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 12px;
+    height: 48px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+    overflow-x: auto;
+  }
+  .topbar-title {
+    font-size: 0.82rem;
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    margin-right: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .sep { width: 1px; height: 24px; background: var(--border); margin: 0 12px; flex-shrink: 0; }
+
+  .upload-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.12s;
+    position: relative;
+  }
+  .upload-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .upload-btn.loaded { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+  .dot.on { background: var(--accent); }
+
+  .ctrl-group {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .ctrl-label {
+    font-size: 0.72rem; font-family: var(--mono); color: var(--muted); white-space: nowrap;
+  }
+
+  input[type=range].slim {
+    -webkit-appearance: none;
+    width: 90px; height: 3px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none; cursor: pointer;
+  }
+  input[type=range].slim::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  .val-badge {
+    font-size: 0.72rem; font-family: var(--mono);
+    color: var(--text);
+    background: var(--surface2);
+    padding: 2px 7px; border-radius: 4px;
+    min-width: 52px; text-align: center;
+  }
+
+  .tb-btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.12s;
+  }
+  .tb-btn:hover { border-color: var(--text); color: var(--text); }
+  .tb-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .tb-btn.export { border-color: var(--accent); color: var(--accent); }
+  .tb-btn.export:hover { background: var(--accent); color: #000; }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* CANVAS AREA */
+  .canvas-area {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    background: #111;
+    cursor: default;
+  }
+  .canvas-area.drag-mode { cursor: grab; }
+  .canvas-area.drag-mode:active { cursor: grabbing; }
+  #viewCanvas {
+    display: block;
+    position: absolute;
+    top: 0; left: 0;
+    image-rendering: pixelated;
+  }
+
+  /* SIDE PANEL */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .sb-section {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sb-title {
+    font-size: 0.68rem; font-family: var(--mono); color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .sb-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .sb-row label { font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+
+  input[type=number].sb-input {
+    width: 90px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    outline: none;
+    text-align: right;
+  }
+  input[type=number].sb-input:focus { border-color: var(--accent); }
+
+  input[type=color].sb-color {
+    width: 100%;
+    height: 34px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface2);
+    cursor: pointer;
+  }
+  input[type=color].sb-color::-webkit-color-swatch-wrapper { padding: 2px; }
+  input[type=color].sb-color::-webkit-color-swatch { border-radius: 3px; border: none; }
+
+  input[type=range].sb-range {
+    -webkit-appearance: none;
+    width: 100%; height: 3px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none; cursor: pointer;
+    margin: 4px 0 10px;
+  }
+  input[type=range].sb-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+
+  .opacity-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .opacity-row label { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); flex-shrink:0; width: 48px; }
+  .opacity-val { font-size: 0.72rem; font-family: var(--mono); color: var(--text); min-width: 32px; text-align: right; }
+
+  .coord-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .coord-item label {
+    display: block;
+    font-size: 0.68rem; font-family: var(--mono); color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  .reset-btn {
+    width: 100%; padding: 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: all 0.12s;
+  }
+  .reset-btn:hover { border-color: var(--text); color: var(--text); }
+
+  .export-section {
+    padding: 12px;
+  }
+  .export-fmt-row { display: flex; gap: 5px; margin-bottom: 8px; }
+  .efmt-btn {
+    flex: 1; padding: 5px;
+    border-radius: 5px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    font-family: var(--mono); font-size: 0.68rem;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .efmt-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .big-export-btn {
+    width: 100%; padding: 9px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.12s;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+  }
+  .big-export-btn:hover { opacity: 0.85; }
+  .big-export-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .hint {
+    font-size: 0.7rem; font-family: var(--mono); color: var(--muted);
+    line-height: 1.7; margin-top: 6px;
+  }
+
+  /* overlay message */
+  .overlay-msg {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--muted);
+    text-align: center;
+    pointer-events: none;
+    line-height: 2;
+  }
+</style>
+</head>
+<body>
+<a href="../index.html" style="position:fixed;z-index:99999;top:10px;left:10px;font:12px/1.2 system-ui,sans-serif;color:#2a5c45;background:rgba(255,255,255,.92);padding:6px 10px;border-radius:8px;text-decoration:none;border:1px solid #dddad3;box-shadow:0 2px 8px rgba(0,0,0,.08)">← 工具箱</a>
+
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-title">MAP ALIGNER</div>
+
+  <div class="upload-btn" id="btnOld">
+    <div class="dot" id="dotOld"></div>
+    <span id="lblOld">上传旧地图（底层）</span>
+    <input type="file" accept="image/*" onchange="loadOld(this)">
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="upload-btn" id="btnNew">
+    <div class="dot" id="dotNew"></div>
+    <span id="lblNew">上传新地图（叠加层）</span>
+    <input type="file" accept="image/*" onchange="loadNew(this)">
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">新图透明度</span>
+    <input type="range" class="slim" id="opacitySlider" min="0" max="100" value="60" oninput="onOpacity()">
+    <span class="val-badge" id="opacityVal">60%</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">视图缩放</span>
+    <button class="tb-btn" onclick="viewZoom(-0.1)">－</button>
+    <span class="val-badge" id="viewZoomVal">100%</span>
+    <button class="tb-btn" onclick="viewZoom(+0.1)">＋</button>
+    <button class="tb-btn" onclick="fitView()">适应</button>
+  </div>
+
+  <div class="sep"></div>
+  <button class="tb-btn" id="btnDragMode" onclick="toggleDragMode()">✥ 拖拽视图</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="canvas-area" id="canvasArea">
+    <canvas id="viewCanvas"></canvas>
+    <div class="overlay-msg" id="overlayMsg">请先上传旧地图和新地图</div>
+  </div>
+
+  <div class="sidebar">
+    <!-- Coordinates -->
+    <div class="sb-section">
+      <div class="sb-title">新图位置（像素）</div>
+      <div class="coord-grid">
+        <div class="coord-item">
+          <label>X 偏移</label>
+          <input type="number" class="sb-input" id="inX" value="0" oninput="onCoordInput()">
+        </div>
+        <div class="coord-item">
+          <label>Y 偏移</label>
+          <input type="number" class="sb-input" id="inY" value="0" oninput="onCoordInput()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Scale -->
+    <div class="sb-section">
+      <div class="sb-title">新图缩放</div>
+      <div class="sb-row">
+        <label>缩放比例</label>
+        <input type="number" class="sb-input" id="inScale" value="1.000" step="0.001" min="0.01" oninput="onScaleInput()">
+      </div>
+      <input type="range" class="sb-range" id="scaleSlider" min="10" max="500" value="100" oninput="onScaleSlider()">
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button class="reset-btn" style="flex:1" onclick="setScale(0.5)">×0.5</button>
+        <button class="reset-btn" style="flex:1" onclick="setScale(1.0)">×1.0</button>
+        <button class="reset-btn" style="flex:1" onclick="setScale(2.0)">×2.0</button>
+      </div>
+      <button class="reset-btn" onclick="autoFitNew()" style="margin-top:6px;">自动匹配旧图尺寸</button>
+    </div>
+
+    <!-- Opacity fine control -->
+    <div class="sb-section">
+      <div class="sb-title">图层透明度</div>
+      <div class="opacity-row">
+        <label>新图</label>
+        <input type="range" class="sb-range" id="opSlider2" min="0" max="100" value="60" style="flex:1; margin:0;" oninput="onOpacity2()">
+        <span class="opacity-val" id="opVal2">60%</span>
+      </div>
+      <div class="opacity-row">
+        <label>旧图</label>
+        <input type="range" class="sb-range" id="oldOpSlider" min="0" max="100" value="100" style="flex:1; margin:0;" oninput="redraw()">
+        <span class="opacity-val" id="oldOpVal">100%</span>
+      </div>
+    </div>
+
+    <!-- Background fill -->
+    <div class="sb-section">
+      <div class="sb-title">背景填充色</div>
+      <input type="color" class="sb-color" id="fillColor" value="#ffffff" title="Export & preview background" oninput="onFillColor()">
+      <div class="hint" style="margin-top:8px;">
+        · 预览与导出画布上的底色<br>
+        · JPG/WebP 透明区域会使用此颜色
+      </div>
+    </div>
+
+    <!-- Info -->
+    <div class="sb-section">
+      <div class="sb-title">尺寸信息</div>
+      <div style="font-family:var(--mono); font-size:0.72rem; line-height:2; color:var(--muted);">
+        <div>旧图: <span style="color:var(--text)" id="infoOld">—</span></div>
+        <div>新图: <span style="color:var(--text)" id="infoNew">—</span></div>
+        <div>渲染后: <span style="color:var(--accent)" id="infoOut">—</span></div>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="export-section">
+      <div class="sb-title">导出</div>
+      <div style="font-size:0.72rem; color:var(--muted); font-family:var(--mono); margin-bottom:6px;">以旧地图尺寸为画布导出</div>
+      <div class="export-fmt-row">
+        <button class="efmt-btn active" data-fmt="image/png" onclick="setExFmt(this)">PNG</button>
+        <button class="efmt-btn" data-fmt="image/jpeg" onclick="setExFmt(this)">JPG</button>
+        <button class="efmt-btn" data-fmt="image/webp" onclick="setExFmt(this)">WebP</button>
+      </div>
+      <a id="exportBtn" class="big-export-btn" href="#" download="" onclick="return doExport(this)">↓ 导出对齐结果</a>
+      <div class="hint">
+        · 导出仅含新地图层<br>
+        · 位置/缩放与预览一致<br>
+        · 画布 = 旧图尺寸
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="exportCanvas" style="display:none"></canvas>
+
+<script>
+  var oldImg = null, newImg = null;
+  var newX = 0, newY = 0, newScale = 1.0;
+  var newOpacity = 0.6, oldOpacity = 1.0;
+  var viewScale = 1.0, viewOffX = 0, viewOffY = 0;
+  var exFmt = 'image/png';
+  var dragMode = false;
+
+  function getFillColor() {
+    var el = document.getElementById('fillColor');
+    return el ? el.value : '#ffffff';
+  }
+
+  function onFillColor() {
+    redraw();
+  }
+
+  // panning state
+  var isPanning = false, panStartX = 0, panStartY = 0, panStartOX = 0, panStartOY = 0;
+  // dragging new image
+  var isDragging = false, dragStartX = 0, dragStartY = 0, dragStartNX = 0, dragStartNY = 0;
+
+  var area = document.getElementById('canvasArea');
+  var vc = document.getElementById('viewCanvas');
+  var vctx = vc.getContext('2d');
+
+  // ── Load images ──────────────────────────────────────────────
+  function loadOld(input) {
+    var f = input.files[0]; if (!f) return;
+    var url = URL.createObjectURL(f);
+    oldImg = new Image();
+    oldImg.onload = function() {
+      document.getElementById('dotOld').classList.add('on');
+      document.getElementById('btnOld').classList.add('loaded');
+      document.getElementById('lblOld').textContent = f.name.length > 18 ? f.name.slice(0,16)+'…' : f.name;
+      document.getElementById('infoOld').textContent = oldImg.width + '×' + oldImg.height;
+      updateInfoOut();
+      if (!newImg) { newX = 0; newY = 0; }
+      fitView(); redraw();
+    };
+    oldImg.src = url;
+  }
+
+  function loadNew(input) {
+    var f = input.files[0]; if (!f) return;
+    var url = URL.createObjectURL(f);
+    newImg = new Image();
+    newImg.onload = function() {
+      document.getElementById('dotNew').classList.add('on');
+      document.getElementById('btnNew').classList.add('loaded');
+      document.getElementById('lblNew').textContent = f.name.length > 18 ? f.name.slice(0,16)+'…' : f.name;
+      document.getElementById('infoNew').textContent = newImg.width + '×' + newImg.height;
+      updateInfoOut();
+      redraw();
+    };
+    newImg.src = url;
+  }
+
+  function updateInfoOut() {
+    if (oldImg) document.getElementById('infoOut').textContent = oldImg.width + '×' + oldImg.height;
+  }
+
+  // ── View ─────────────────────────────────────────────────────
+  function resizeCanvas() {
+    vc.width = area.clientWidth;
+    vc.height = area.clientHeight;
+    redraw();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function fitView() {
+    if (!oldImg) return;
+    var pw = area.clientWidth - 40, ph = area.clientHeight - 40;
+    viewScale = Math.min(pw / oldImg.width, ph / oldImg.height);
+    viewOffX = Math.round((area.clientWidth - oldImg.width * viewScale) / 2);
+    viewOffY = Math.round((area.clientHeight - oldImg.height * viewScale) / 2);
+    document.getElementById('viewZoomVal').textContent = Math.round(viewScale * 100) + '%';
+    redraw();
+  }
+
+  function viewZoom(delta) {
+    var prev = viewScale;
+    viewScale = Math.max(0.05, Math.min(4, viewScale + delta));
+    // zoom toward center
+    var cx = area.clientWidth / 2, cy = area.clientHeight / 2;
+    viewOffX = cx - (cx - viewOffX) * (viewScale / prev);
+    viewOffY = cy - (cy - viewOffY) * (viewScale / prev);
+    document.getElementById('viewZoomVal').textContent = Math.round(viewScale * 100) + '%';
+    redraw();
+  }
+
+  // ── Draw ─────────────────────────────────────────────────────
+  function redraw() {
+    vctx.clearRect(0, 0, vc.width, vc.height);
+    if (!oldImg && !newImg) return;
+    document.getElementById('overlayMsg').style.display = (oldImg || newImg) ? 'none' : 'block';
+
+    vctx.save();
+    vctx.translate(viewOffX, viewOffY);
+    vctx.scale(viewScale, viewScale);
+
+    var fill = getFillColor();
+    vctx.globalAlpha = 1;
+    vctx.fillStyle = fill;
+    if (oldImg) {
+      vctx.fillRect(0, 0, oldImg.width, oldImg.height);
+    } else if (newImg) {
+      var _nw = newImg.width * newScale, _nh = newImg.height * newScale;
+      vctx.fillRect(newX, newY, _nw, _nh);
+    }
+
+    if (oldImg) {
+      var op = parseInt(document.getElementById('oldOpSlider').value) / 100;
+      document.getElementById('oldOpVal').textContent = Math.round(op*100) + '%';
+      vctx.globalAlpha = op;
+      vctx.drawImage(oldImg, 0, 0);
+    }
+
+    if (newImg) {
+      vctx.globalAlpha = newOpacity;
+      vctx.drawImage(newImg, newX, newY, newImg.width * newScale, newImg.height * newScale);
+    }
+
+    vctx.restore();
+
+    // outline new image
+    if (newImg) {
+      vctx.save();
+      vctx.translate(viewOffX, viewOffY);
+      vctx.scale(viewScale, viewScale);
+      vctx.globalAlpha = 0.5;
+      vctx.strokeStyle = '#4ade99';
+      vctx.lineWidth = 1 / viewScale;
+      vctx.strokeRect(newX, newY, newImg.width * newScale, newImg.height * newScale);
+      vctx.restore();
+    }
+  }
+
+  // ── Mouse interactions ────────────────────────────────────────
+  area.addEventListener('mousedown', function(e) {
+    if (dragMode) {
+      isPanning = true;
+      panStartX = e.clientX; panStartY = e.clientY;
+      panStartOX = viewOffX; panStartOY = viewOffY;
+      return;
+    }
+    // check if clicking on new image
+    if (newImg) {
+      var wx = (e.offsetX - viewOffX) / viewScale;
+      var wy = (e.offsetY - viewOffY) / viewScale;
+      var nx = newX, ny = newY, nw = newImg.width * newScale, nh = newImg.height * newScale;
+      if (wx >= nx && wx <= nx + nw && wy >= ny && wy <= ny + nh) {
+        isDragging = true;
+        dragStartX = e.clientX; dragStartY = e.clientY;
+        dragStartNX = newX; dragStartNY = newY;
+        area.style.cursor = 'move';
+        return;
+      }
+    }
+  });
+
+  window.addEventListener('mousemove', function(e) {
+    if (isPanning) {
+      viewOffX = panStartOX + (e.clientX - panStartX);
+      viewOffY = panStartOY + (e.clientY - panStartY);
+      redraw();
+    } else if (isDragging) {
+      var dx = (e.clientX - dragStartX) / viewScale;
+      var dy = (e.clientY - dragStartY) / viewScale;
+      newX = Math.round(dragStartNX + dx);
+      newY = Math.round(dragStartNY + dy);
+      syncCoordUI();
+      redraw();
+    }
+  });
+
+  window.addEventListener('mouseup', function() {
+    isPanning = false;
+    isDragging = false;
+    area.style.cursor = dragMode ? 'grab' : 'default';
+  });
+
+  // scroll to zoom new image (when hovering over it), else zoom view
+  area.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var wx = (e.offsetX - viewOffX) / viewScale;
+    var wy = (e.offsetY - viewOffY) / viewScale;
+    var onNew = newImg && wx >= newX && wx <= newX + newImg.width*newScale && wy >= newY && wy <= newY + newImg.height*newScale;
+
+    if (onNew && newImg && !dragMode) {
+      // scale new image, anchor at cursor
+      var delta = e.deltaY < 0 ? 0.02 : -0.02;
+      var prevScale = newScale;
+      newScale = Math.max(0.01, newScale + delta);
+      // anchor: keep point under cursor fixed
+      newX = wx - (wx - newX) * (newScale / prevScale);
+      newY = wy - (wy - newY) * (newScale / prevScale);
+      newX = Math.round(newX); newY = Math.round(newY);
+      syncCoordUI();
+      redraw();
+    } else {
+      var prev = viewScale;
+      var delta2 = e.deltaY < 0 ? 0.1 : -0.1;
+      viewScale = Math.max(0.05, Math.min(4, viewScale + delta2));
+      viewOffX = e.offsetX - (e.offsetX - viewOffX) * (viewScale / prev);
+      viewOffY = e.offsetY - (e.offsetY - viewOffY) * (viewScale / prev);
+      document.getElementById('viewZoomVal').textContent = Math.round(viewScale * 100) + '%';
+      redraw();
+    }
+  }, { passive: false });
+
+  // Touch support
+  var lastTouchDist = null;
+  area.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 2) {
+      lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    } else if (e.touches.length === 1 && newImg) {
+      var t = e.touches[0];
+      var rect = area.getBoundingClientRect();
+      var wx = (t.clientX - rect.left - viewOffX) / viewScale;
+      var wy = (t.clientY - rect.top - viewOffY) / viewScale;
+      if (wx >= newX && wx <= newX + newImg.width*newScale && wy >= newY && wy <= newY + newImg.height*newScale) {
+        isDragging = true;
+        dragStartX = t.clientX; dragStartY = t.clientY;
+        dragStartNX = newX; dragStartNY = newY;
+      }
+    }
+  });
+  area.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    if (e.touches.length === 2 && lastTouchDist !== null) {
+      var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      var ratio = d / lastTouchDist;
+      newScale = Math.max(0.01, newScale * ratio);
+      lastTouchDist = d;
+      syncCoordUI(); redraw();
+    } else if (e.touches.length === 1 && isDragging) {
+      var t = e.touches[0];
+      newX = Math.round(dragStartNX + (t.clientX - dragStartX) / viewScale);
+      newY = Math.round(dragStartNY + (t.clientY - dragStartY) / viewScale);
+      syncCoordUI(); redraw();
+    }
+  }, { passive: false });
+  area.addEventListener('touchend', function() { isDragging = false; lastTouchDist = null; });
+
+  // ── Controls ──────────────────────────────────────────────────
+  function toggleDragMode() {
+    dragMode = !dragMode;
+    var btn = document.getElementById('btnDragMode');
+    btn.classList.toggle('active', dragMode);
+    area.style.cursor = dragMode ? 'grab' : 'default';
+    area.className = 'canvas-area' + (dragMode ? ' drag-mode' : '');
+  }
+
+  function onOpacity() {
+    var v = parseInt(document.getElementById('opacitySlider').value);
+    newOpacity = v / 100;
+    document.getElementById('opacityVal').textContent = v + '%';
+    document.getElementById('opSlider2').value = v;
+    document.getElementById('opVal2').textContent = v + '%';
+    redraw();
+  }
+
+  function onOpacity2() {
+    var v = parseInt(document.getElementById('opSlider2').value);
+    newOpacity = v / 100;
+    document.getElementById('opVal2').textContent = v + '%';
+    document.getElementById('opacitySlider').value = v;
+    document.getElementById('opacityVal').textContent = v + '%';
+    redraw();
+  }
+
+  function onCoordInput() {
+    newX = parseFloat(document.getElementById('inX').value) || 0;
+    newY = parseFloat(document.getElementById('inY').value) || 0;
+    redraw();
+  }
+
+  function onScaleInput() {
+    newScale = parseFloat(document.getElementById('inScale').value) || 1;
+    document.getElementById('scaleSlider').value = Math.round(newScale * 100);
+    redraw();
+  }
+
+  function onScaleSlider() {
+    newScale = parseInt(document.getElementById('scaleSlider').value) / 100;
+    document.getElementById('inScale').value = newScale.toFixed(3);
+    redraw();
+  }
+
+  function setScale(v) {
+    newScale = v;
+    document.getElementById('inScale').value = v.toFixed(3);
+    document.getElementById('scaleSlider').value = Math.round(v * 100);
+    redraw();
+  }
+
+  function autoFitNew() {
+    if (!oldImg || !newImg) return;
+    newScale = Math.min(oldImg.width / newImg.width, oldImg.height / newImg.height);
+    newX = Math.round((oldImg.width - newImg.width * newScale) / 2);
+    newY = Math.round((oldImg.height - newImg.height * newScale) / 2);
+    syncCoordUI();
+    redraw();
+  }
+
+  function syncCoordUI() {
+    document.getElementById('inX').value = Math.round(newX);
+    document.getElementById('inY').value = Math.round(newY);
+    document.getElementById('inScale').value = newScale.toFixed(3);
+    document.getElementById('scaleSlider').value = Math.round(newScale * 100);
+  }
+
+  // ── Export ────────────────────────────────────────────────────
+  function setExFmt(btn) {
+    document.querySelectorAll('.efmt-btn').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    exFmt = btn.dataset.fmt;
+  }
+
+  function doExport(el) {
+    if (!oldImg || !newImg) { alert('请先上传两张地图'); return false; }
+    var ec = document.getElementById('exportCanvas');
+    ec.width = oldImg.width;
+    ec.height = oldImg.height;
+    var ctx = ec.getContext('2d');
+    ctx.clearRect(0, 0, ec.width, ec.height);
+    ctx.globalAlpha = 1.0;
+    ctx.fillStyle = getFillColor();
+    ctx.fillRect(0, 0, ec.width, ec.height);
+    ctx.drawImage(newImg, newX, newY, newImg.width * newScale, newImg.height * newScale);
+
+    var ext = exFmt === 'image/jpeg' ? 'jpg' : exFmt === 'image/webp' ? 'webp' : 'png';
+    var quality = exFmt === 'image/png' ? undefined : 0.95;
+    ec.toBlob(function(blob) {
+      var url = URL.createObjectURL(blob);
+      el.href = url;
+      el.download = 'aligned_new_map.' + ext;
+      // trigger actual download
+      var a = document.createElement('a');
+      a.href = url; a.download = el.download; a.click();
+    }, exFmt, quality);
+    return false;
+  }
+</script>
+</body>
+</html>
