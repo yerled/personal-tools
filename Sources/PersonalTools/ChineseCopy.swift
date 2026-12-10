@@ -31,6 +31,8 @@ enum ChineseCopy {
     static let openToolPanel = "打开工具面板"
     static let panelHint = "连按两次 Command 关闭，Esc 关闭"
     static let toolHasNoAction = "这个工具还没有动作"
+    static let webToolMissing = "找不到这个网页文件。"
+    static let webToolOpenFailed = "没有用浏览器打开这个网页。"
     static let settings = "设置…"
     static let quit = "退出"
     static let ok = "好"

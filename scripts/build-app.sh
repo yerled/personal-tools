@@ -76,6 +76,11 @@ sed \
 "$ROOT/scripts/make-icon.sh" "$APP/Contents/Resources/AppIcon.icns"
 cp "$ROOT/packaging/personal-tools-log" "$APP/Contents/Resources/personal-tools-log"
 chmod 755 "$APP/Contents/Resources/personal-tools-log"
+if [[ ! -f "$ROOT/WebTools/catalog.txt" || ! -f "$ROOT/WebTools/index.html" ]]; then
+  echo "WebTools catalog is missing" >&2
+  exit 1
+fi
+ditto "$ROOT/WebTools" "$APP/Contents/Resources/WebTools"
 
 # Ad-hoc signature. There is no Developer ID certificate and no notarization ticket.
 codesign --force --sign - "$APP/Contents/MacOS/PersonalTools"

@@ -79,6 +79,24 @@ final class ToolSurfaceTests: XCTestCase {
         XCTAssertFalse(items[2].isOn)
     }
 
+    func testWebToolsFollowTheNativeRowsAndDoNotStartTheLoupe() {
+        var registry = ToolPanelRegistry()
+        registry.registerWebTool(WebToolRegistration(
+            id: "web-json",
+            title: "JSON 格式化",
+            relativePath: "tools/json-format/index.html"
+        ))
+        let items = registry.items(scrollOn: true, eyedropperEnabled: true, logRunning: false, logStatus: "已停止")
+        XCTAssertEqual(items.map(\.id), [ToolIDs.scrollFlip, ToolIDs.eyedropper, ToolIDs.logService, "web-json"])
+        XCTAssertEqual(items[3].section, WebToolCatalog.sectionTitle)
+        XCTAssertEqual(items[3].status, WebToolCatalog.openStatus)
+        XCTAssertFalse(items[3].isToggle)
+        var surface = ToolSurface()
+        _ = surface.doubleCommand()
+        XCTAssertNil(surface.activate("web-json"))
+        XCTAssertEqual(surface.phase, .panel)
+    }
+
     func testRegisteringABuiltInIdDoesNotDuplicateTheRow() {
         var registry = ToolPanelRegistry()
         registry.register(ToolPanelItem(id: ToolIDs.scrollFlip, title: "别的", status: "", isToggle: false, isOn: false))

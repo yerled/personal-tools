@@ -1,0 +1,9 @@
+These files are bundled so the web tools can draw their type and icons without a network request.
+
+DM Sans, DM Mono, and Syne are the SIL Open Font License faces served by Google Fonts.
+The CSS and woff2 files under fonts.css and files/ are those font files, saved locally.
+The pages still name the same families. Offline, the letters use these files instead of fonts.googleapis.com.
+
+Tabler Icons webfont 3.31.0 (MIT) is under tabler/.
+The graffiti page uses it for the toolbar icons.
+The TrueType file from that package is not included. macOS 13 loads the woff2 or woff copy.

@@ -83,6 +83,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     func start() {
+        loadWebTools()
         buildMenu()
         gesture.start()
         apply(preferences.preferences)
@@ -269,6 +270,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     private func activate(_ id: String) {
+        if let tool = registry.webTools.first(where: { $0.id == id }) {
+            openWebTool(tool)
+            return
+        }
         if let effect = surface.activate(id) {
             performSurface(effect)
             return
@@ -277,6 +282,34 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if matched != nil {
             panelNotice = ChineseCopy.toolHasNoAction
             refreshPanel()
+        }
+    }
+
+    /// Closes the panel after the browser accepts the page, so the panel does not sit on top of it.
+    private func openWebTool(_ tool: WebToolRegistration) {
+        guard let root = Bundle.main.resourceURL?.appendingPathComponent("WebTools", isDirectory: true),
+              let page = WebToolCatalog.fileURL(root: root, relativePath: tool.relativePath),
+              FileManager.default.fileExists(atPath: page.path) else {
+            panelNotice = ChineseCopy.webToolMissing
+            refreshPanel()
+            return
+        }
+        guard NSWorkspace.shared.open(page) else {
+            panelNotice = ChineseCopy.webToolOpenFailed
+            refreshPanel()
+            return
+        }
+        panel.dismissProgrammatically()
+        surface.userDismissedPanel()
+    }
+
+    private func loadWebTools() {
+        guard let url = Bundle.main.url(forResource: "catalog", withExtension: "txt", subdirectory: "WebTools"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else {
+            return
+        }
+        for tool in WebToolCatalog.parse(text) {
+            registry.registerWebTool(tool)
         }
     }
 

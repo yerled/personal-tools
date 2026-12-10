@@ -6,6 +6,7 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
 - **工具面板**。连按两次 Command 键（每次都是按下再松开）打开或关闭。面板里一行一个工具。
 - **屏幕取色**。在面板里点「取色器」。放大镜跟随指针，准星是当前像素，旁边是实时颜色。点击把 `#RRGGBB` 复制到剪贴板，Esc 取消。
 - **本机日志**。只监听 `127.0.0.1:9473` 的 `POST /ingest/<会话号>`。日志目录是 `/Users/yuanguanglong/Documents/grok/debug-logs/`。上次开着，下次启动应用会自动开；上次关着就不会开。
+- **网页工具**。面板里单独一组。点一行会关掉面板，并用默认浏览器打开应用包里的本地网页。JSON 格式化、文本 Diff、二维码、时间戳、图片压缩、图片裁剪、图片涂鸦、地图对齐、SEO 结构，以及工具箱首页。页面仍是原来的 HTML，不是 Swift 重写。
 
 界面是中文。没有账号、没有遥测、日志服务不监听外网。
 
@@ -58,6 +59,8 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
 
 面板里的「复制接入说明」包含 ingest 地址、incoming 文件、正式日志路径和上面的命令。
 
+「网页工具」里的页面在 `个人工具.app/Contents/Resources/WebTools/`。字体和图标已经放进包里，打开页面不请求 Google Fonts 或 jsDelivr。JSON 和时间戳页保留 FeHelper 的 `NOTICE.txt`。
+
 有些鼠标的「平滑滚动」会被系统标成连续滚动，看起来和触控板一样，因此不会被反转。关掉厂商软件里的平滑滚动后，齿格滚轮才会反转。
 
 ## 构建
@@ -87,11 +90,12 @@ GitHub Actions 工作流 `.github/workflows/build.yml` 在 `macos-26` 上跑测�
 - Cocoa / Quartz 坐标、Retina 像素、多显示器接缝、取样矩形、放大镜位置
 - 取色状态机、HEX、偏好默认值和各开关互不影响
 - 本机日志的 JSON / NDJSON、半行 incoming、轮转、CORS、127.0.0.1 绑定，以及 `log list/show/clear`
+- 网页工具目录：首页和 9 个页面的路径、FeHelper 说明，以及拒绝 `..` 路径
 - 事件 tap 的掩码：滚轮 tap 只有滚轮；取色 tap 只有左键和 keyDown，且只在放大镜出现时吞掉左键和 Esc
 
 macOS 工作流额外核对 `CGEventType`、修饰键掩码，以及像素缓冲的上下方向，并检查成品的架构、最低系统版本和 ad-hoc 签名。它会挂载 DMG，核对 `.DS_Store` 里的图标位置、背景图尺寸，以及说明文件的隐藏标记。
 
-没有在真机上点过菜单、工具面板、滚轮或取色放大镜，也没有看过系统权限弹窗。面板外观、连按手感和取色衔接都还没在 Mac 桌面上验证。安装窗口的背景和 `.DS_Store` 做过文件检查，没有在访达里截到打开后的窗口。
+没有在真机上点过菜单、工具面板、滚轮或取色放大镜，也没有看过系统权限弹窗。面板外观、连按手感和取色衔接都还没在 Mac 桌面上验证。安装窗口的背景和 `.DS_Store` 做过文件检查，没有在访达里截到打开后的窗口。网页工具只核对了包内文件和相对路径，没有在 Mac 上用浏览器打开过。
 
 ---
 
@@ -102,6 +106,7 @@ Menu-bar utilities for macOS 13 or later:
 - Reverse a discrete mouse wheel, leaving trackpad and Magic Mouse natural scrolling alone. Derived from [mouse-scroll-flip](https://github.com/yerled/mouse-scroll-flip) (MIT).
 - Double-tap Command to open or close a tool panel. The eyedropper row opens the loupe. Click copies `#RRGGBB`. Escape cancels.
 - A localhost debug ingest server on `127.0.0.1:9473`. Logs are stored in `/Users/yuanguanglong/Documents/grok/debug-logs/`. The last on/off switch is restored at launch.
+- A Web Tools group in the panel. Each row closes the panel and opens a local HTML file in the default browser. The pages are the original files, including the FeHelper JSON and timestamp ports.
 
 The app UI is Chinese. There is no account, telemetry, or network client.
 

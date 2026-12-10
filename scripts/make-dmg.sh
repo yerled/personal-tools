@@ -38,6 +38,7 @@ RW_BASE="$(mktemp /tmp/personal-tools-rw.XXXXXX)"
 rm -f "$RW_BASE"
 RW_DMG="${RW_BASE}.dmg"
 APPLESCRIPT_TMP="$(mktemp /tmp/personal-tools-dmg.XXXXXX)"
+SOURCE_DIR=""
 MOUNT_DIR=""
 
 cleanup() {
@@ -46,6 +47,9 @@ cleanup() {
     MOUNT_DIR=""
   fi
   rm -f "$RENDER" "$RW_DMG" "$APPLESCRIPT_TMP"
+  if [[ -n "${SOURCE_DIR}" ]]; then
+    rm -rf "$SOURCE_DIR"
+  fi
 }
 trap cleanup EXIT
 
@@ -76,11 +80,15 @@ if [[ "$IMAGE_MB" -lt 64 ]]; then
   IMAGE_MB=64
 fi
 
+# -format UDRW is rejected unless the image is created from a folder.
+# Create from the app, then grow the image so Finder can write .DS_Store.
+SOURCE_DIR="$(mktemp -d /tmp/personal-tools-dmg-src.XXXXXX)"
+ditto "$APP" "$SOURCE_DIR/$(basename "$APP")"
 echo "Creating read-write disk image (${IMAGE_MB}m)"
 for attempt in 1 2 3 4 5; do
   rm -f "$RW_DMG"
   if hdiutil create \
-    -size "${IMAGE_MB}m" \
+    -srcfolder "$SOURCE_DIR" \
     -fs HFS+ \
     -volname "个人工具" \
     -format UDRW \
@@ -94,6 +102,13 @@ for attempt in 1 2 3 4 5; do
   echo "hdiutil create failed (attempt ${attempt}), retrying" >&2
   sleep 2
 done
+rm -rf "$SOURCE_DIR"
+SOURCE_DIR=""
+CREATED_MB="$(du -sm "$RW_DMG" | awk '{ print $1 }')"
+if [[ "$IMAGE_MB" -le "$CREATED_MB" ]]; then
+  IMAGE_MB=$((CREATED_MB + 32))
+fi
+hdiutil resize -size "${IMAGE_MB}m" "$RW_DMG"
 
 echo "Mounting read-write disk image"
 ATTACH_OUT="$(hdiutil attach -mountrandom /Volumes -readwrite -noverify -noautoopen -nobrowse "$RW_DMG")"

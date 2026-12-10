@@ -10,6 +10,8 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
     var onUserDismiss: (() -> Void)?
 
     private let effectView = NSVisualEffectView()
+    private let scrollView = NSScrollView()
+    private let document = FlippedDocumentView()
     private let stack = NSStackView()
     private var suppressResign = false
     private var items: [ToolPanelItem] = []
@@ -80,20 +82,29 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
         effectView.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(effectView)
 
+        scrollView.drawsBackground = false
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = false
+        scrollView.autohidesScrollers = true
+        scrollView.borderType = .noBorder
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.documentView = document
+        effectView.addSubview(scrollView)
+
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        effectView.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = true
+        document.addSubview(stack)
         NSLayoutConstraint.activate([
             effectView.topAnchor.constraint(equalTo: content.topAnchor),
             effectView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             effectView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             effectView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            stack.topAnchor.constraint(equalTo: effectView.topAnchor, constant: 16),
-            stack.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 16),
-            stack.trailingAnchor.constraint(equalTo: effectView.trailingAnchor, constant: -16),
-            stack.bottomAnchor.constraint(equalTo: effectView.bottomAnchor, constant: -16)
+            scrollView.topAnchor.constraint(equalTo: effectView.topAnchor, constant: 12),
+            scrollView.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 16),
+            scrollView.trailingAnchor.constraint(equalTo: effectView.trailingAnchor, constant: -16),
+            scrollView.bottomAnchor.constraint(equalTo: effectView.bottomAnchor, constant: -12)
         ])
     }
 
@@ -107,11 +118,29 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
         if !notice.isEmpty {
             stack.addArrangedSubview(header(notice, size: 12, weight: .medium, color: .labelColor))
         }
+        var lastSection = ""
         for item in items {
+            if !item.section.isEmpty, item.section != lastSection {
+                stack.addArrangedSubview(header(item.section, size: 12, weight: .semibold, color: .secondaryLabelColor))
+                lastSection = item.section
+            }
             stack.addArrangedSubview(row(for: item))
         }
-        let height = min(560, max(220, stack.fittingSize.height + 36))
-        resize(height: height)
+        let width: CGFloat = 488
+        stack.frame = NSRect(x: 0, y: 0, width: width, height: 10)
+        stack.layoutSubtreeIfNeeded()
+        let contentHeight = max(stack.fittingSize.height, 40)
+        stack.frame = NSRect(x: 0, y: 0, width: width, height: contentHeight)
+        document.frame = NSRect(x: 0, y: 0, width: width, height: contentHeight)
+        let limit = windowHeightLimit()
+        resize(height: min(limit, max(220, contentHeight + 28)))
+    }
+
+    private func windowHeightLimit() -> CGFloat {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        let visible = screen?.visibleFrame.height ?? 800
+        return min(720, max(320, visible - 96))
     }
 
     private func row(for item: ToolPanelItem) -> NSView {
@@ -226,6 +255,11 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
     @objc private func newSession() { onNewSession?() }
     @objc private func clearSession() { onClearSession?() }
     @objc private func copyInstructions() { onCopyInstructions?() }
+}
+
+/// Top-left origin so the tool list starts at the top of the scroll view.
+final class FlippedDocumentView: NSView {
+    override var isFlipped: Bool { true }
 }
 
 /// Borderless panels cannot become key unless a subclass says so.

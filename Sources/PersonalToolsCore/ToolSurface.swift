@@ -15,13 +15,16 @@ public struct ToolPanelItem: Equatable, Sendable, Identifiable {
     /// A toggle row shows its on/off state. A run row performs an action.
     public var isToggle: Bool
     public var isOn: Bool
+    /// Empty for the built-in rows. Web tools share one section title so the panel can label the group.
+    public var section: String
 
-    public init(id: String, title: String, status: String, isToggle: Bool, isOn: Bool) {
+    public init(id: String, title: String, status: String, isToggle: Bool, isOn: Bool, section: String = "") {
         self.id = id
         self.title = title
         self.status = status
         self.isToggle = isToggle
         self.isOn = isOn
+        self.section = section
     }
 }
 
@@ -29,14 +32,21 @@ public struct ToolPanelItem: Equatable, Sendable, Identifiable {
 /// so a new registration shows up as another row without a panel rewrite.
 public struct ToolPanelRegistry: Equatable, Sendable {
     public private(set) var extras: [ToolPanelItem]
+    public private(set) var webTools: [WebToolRegistration]
 
-    public init(extras: [ToolPanelItem] = []) {
+    public init(extras: [ToolPanelItem] = [], webTools: [WebToolRegistration] = []) {
         self.extras = extras
+        self.webTools = webTools
     }
 
     public mutating func register(_ item: ToolPanelItem) {
         extras.removeAll { $0.id == item.id }
         extras.append(item)
+    }
+
+    public mutating func registerWebTool(_ tool: WebToolRegistration) {
+        webTools.removeAll { $0.id == tool.id }
+        webTools.append(tool)
     }
 
     public func items(
@@ -69,7 +79,17 @@ public struct ToolPanelRegistry: Equatable, Sendable {
             )
         ]
         let known = Set(builtIn.map(\.id))
-        return builtIn + extras.filter { !known.contains($0.id) }
+        let webRows = webTools.filter { !known.contains($0.id) }.map { tool in
+            ToolPanelItem(
+                id: tool.id,
+                title: tool.title,
+                status: WebToolCatalog.openStatus,
+                isToggle: false,
+                isOn: false,
+                section: WebToolCatalog.sectionTitle
+            )
+        }
+        return builtIn + extras.filter { !known.contains($0.id) } + webRows
     }
 }
 

@@ -113,6 +113,20 @@ case "$ZIP_LISTING" in
   *) fail "zip is missing THIRD_PARTY_NOTICES.txt" ;;
 esac
 
+note "Web tools:"
+WEB_ROOT="$APP/Contents/Resources/WebTools"
+if [[ ! -d "$WEB_ROOT" ]]; then
+  fail "app is missing WebTools"
+fi
+set +e
+WEB_OUT="$(python3 "$ROOT/scripts/check-web-tools.py" "$WEB_ROOT" 2>&1)"
+WEB_STATUS=$?
+set -e
+printf '%s\n' "$WEB_OUT" | tee -a "$REPORT"
+if [[ "$WEB_STATUS" -ne 0 ]]; then
+  fail "web tool package check failed"
+fi
+
 note "DMG layout:"
 LAYOUT_MOUNT="$(mktemp -d /tmp/personal-tools-dmg-check.XXXXXX)"
 cleanup_layout() {
