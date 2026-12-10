@@ -8,9 +8,11 @@ rasterized. This does not capture the window a person sees after double-click.
 
 import os
 import plistlib
+import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import zlib
 
 UF_HIDDEN = 0x8000
@@ -228,17 +230,20 @@ def check_pixels(background, layout):
     scale = layout["BACKGROUND_SCALE"]
     width = layout["WIN_W"] * scale
     height = layout["WIN_H"] * scale
-    converted = background + ".probe.bmp"
-    subprocess.run(
-        ["sips", "-s", "format", "bmp", background, "--out", converted],
-        check=True,
-        stdout=subprocess.DEVNULL,
-    )
+    # The disk image is mounted read-only, so the BMP probe has to live elsewhere.
+    probe_dir = tempfile.mkdtemp(prefix="dmg-pixel-")
+    source = os.path.join(probe_dir, "background.png")
+    converted = os.path.join(probe_dir, "background.bmp")
     try:
+        shutil.copyfile(background, source)
+        subprocess.run(
+            ["sips", "-s", "format", "bmp", source, "--out", converted],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
         pixels = read_bmp(converted)
     finally:
-        if os.path.exists(converted):
-            os.remove(converted)
+        shutil.rmtree(probe_dir, ignore_errors=True)
     if len(pixels) != height or len(pixels[0]) != width:
         return fail(f"BMP probe is {len(pixels[0])}x{len(pixels)}, expected {width}x{height}")
 
