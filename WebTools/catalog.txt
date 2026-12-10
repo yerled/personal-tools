@@ -1,5 +1,4 @@
 # id	title	relative path
-web-home	网页工具箱首页	index.html
 web-json	JSON 格式化	tools/json-format/index.html
 web-text-diff	文本 Diff	tools/text-diff.html
 web-qr	二维码	tools/qr-code.html

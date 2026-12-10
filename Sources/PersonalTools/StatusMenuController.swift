@@ -13,7 +13,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private let panel: ToolPanelController
     private let gesture = CommandGestureMonitor()
     private var surface = ToolSurface()
-    private let registry = ToolPanelRegistry()
+    private var registry = ToolPanelRegistry()
     private var panelNotice = ""
     private let power = ResponsivenessAssertion()
     private let settings: SettingsWindowController

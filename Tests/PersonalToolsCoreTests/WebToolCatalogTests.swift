@@ -2,8 +2,7 @@ import XCTest
 @testable import PersonalToolsCore
 
 final class WebToolCatalogTests: XCTestCase {
-    private let expected: [(id: String, title: String, path: String)] = [
-        ("web-home", "网页工具箱首页", "index.html"),
+    private let panelRows: [(id: String, title: String, path: String)] = [
         ("web-json", "JSON 格式化", "tools/json-format/index.html"),
         ("web-text-diff", "文本 Diff", "tools/text-diff.html"),
         ("web-qr", "二维码", "tools/qr-code.html"),
@@ -32,7 +31,7 @@ final class WebToolCatalogTests: XCTestCase {
         XCTAssertEqual(parsed.first?.relativePath, "tools/json-format/index.html")
     }
 
-    func testShippedCatalogMatchesTheNineToolsAndTheHomePage() throws {
+    func testShippedCatalogListsNinePeerToolsAndNotTheHomePage() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -41,10 +40,23 @@ final class WebToolCatalogTests: XCTestCase {
         let catalogURL = webRoot.appendingPathComponent("catalog.txt")
         let text = try String(contentsOf: catalogURL, encoding: .utf8)
         let parsed = WebToolCatalog.parse(text)
-        XCTAssertEqual(parsed.map(\.id), expected.map(\.id))
-        XCTAssertEqual(parsed.map(\.title), expected.map(\.title))
-        XCTAssertEqual(parsed.map(\.relativePath), expected.map(\.path))
+        XCTAssertEqual(parsed.map(\.id), panelRows.map(\.id))
+        XCTAssertEqual(parsed.map(\.title), panelRows.map(\.title))
+        XCTAssertEqual(parsed.map(\.relativePath), panelRows.map(\.path))
+        XCTAssertFalse(parsed.contains { $0.relativePath == "index.html" })
+        var registry = ToolPanelRegistry()
+        for tool in parsed {
+            registry.registerWebTool(tool)
+        }
+        let items = registry.items(scrollOn: true, eyedropperEnabled: true, logRunning: false, logStatus: "已停止")
+        XCTAssertEqual(
+            items.map(\.id),
+            [ToolIDs.scrollFlip, ToolIDs.eyedropper, ToolIDs.logService] + parsed.map(\.id)
+        )
+        XCTAssertTrue(items.allSatisfy { $0.section.isEmpty })
         let manager = FileManager.default
+        let home = webRoot.appendingPathComponent("index.html")
+        XCTAssertTrue(manager.fileExists(atPath: home.path))
         for tool in parsed {
             let page = try XCTUnwrap(WebToolCatalog.fileURL(root: webRoot, relativePath: tool.relativePath))
             XCTAssertTrue(manager.fileExists(atPath: page.path), tool.relativePath)

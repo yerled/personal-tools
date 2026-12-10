@@ -15,7 +15,7 @@ public struct ToolPanelItem: Equatable, Sendable, Identifiable {
     /// A toggle row shows its on/off state. A run row performs an action.
     public var isToggle: Bool
     public var isOn: Bool
-    /// Empty for the built-in rows. Web tools share one section title so the panel can label the group.
+    /// Empty keeps the row in the single list. A non-empty value draws a heading above the row.
     public var section: String
 
     public init(id: String, title: String, status: String, isToggle: Bool, isOn: Bool, section: String = "") {
@@ -85,8 +85,7 @@ public struct ToolPanelRegistry: Equatable, Sendable {
                 title: tool.title,
                 status: WebToolCatalog.openStatus,
                 isToggle: false,
-                isOn: false,
-                section: WebToolCatalog.sectionTitle
+                isOn: false
             )
         }
         return builtIn + extras.filter { !known.contains($0.id) } + webRows

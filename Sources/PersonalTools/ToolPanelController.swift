@@ -11,7 +11,7 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
 
     private let effectView = NSVisualEffectView()
     private let scrollView = NSScrollView()
-    private let document = FlippedDocumentView()
+    private let listView = FlippedDocumentView()
     private let stack = NSStackView()
     private var suppressResign = false
     private var items: [ToolPanelItem] = []
@@ -88,14 +88,14 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
         scrollView.autohidesScrollers = true
         scrollView.borderType = .noBorder
         scrollView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.documentView = document
+        scrollView.documentView = listView
         effectView.addSubview(scrollView)
 
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
         stack.translatesAutoresizingMaskIntoConstraints = true
-        document.addSubview(stack)
+        listView.addSubview(stack)
         NSLayoutConstraint.activate([
             effectView.topAnchor.constraint(equalTo: content.topAnchor),
             effectView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
@@ -131,7 +131,7 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
         stack.layoutSubtreeIfNeeded()
         let contentHeight = max(stack.fittingSize.height, 40)
         stack.frame = NSRect(x: 0, y: 0, width: width, height: contentHeight)
-        document.frame = NSRect(x: 0, y: 0, width: width, height: contentHeight)
+        listView.frame = NSRect(x: 0, y: 0, width: width, height: contentHeight)
         let limit = windowHeightLimit()
         resize(height: min(limit, max(220, contentHeight + 28)))
     }

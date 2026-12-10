@@ -6,7 +6,7 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
 - **工具面板**。连按两次 Command 键（每次都是按下再松开）打开或关闭。面板里一行一个工具。
 - **屏幕取色**。在面板里点「取色器」。放大镜跟随指针，准星是当前像素，旁边是实时颜色。点击把 `#RRGGBB` 复制到剪贴板，Esc 取消。
 - **本机日志**。只监听 `127.0.0.1:9473` 的 `POST /ingest/<会话号>`。日志目录是 `/Users/yuanguanglong/Documents/grok/debug-logs/`。上次开着，下次启动应用会自动开；上次关着就不会开。
-- **网页工具**。面板里单独一组。点一行会关掉面板，并用默认浏览器打开应用包里的本地网页。JSON 格式化、文本 Diff、二维码、时间戳、图片压缩、图片裁剪、图片涂鸦、地图对齐、SEO 结构，以及工具箱首页。页面仍是原来的 HTML，不是 Swift 重写。
+- **网页工具**。和滚轮、取色、日志在同一个面板里，各占一行，没有分组。点一行会关掉面板，并用默认浏览器打开应用包里对应的本地网页：JSON 格式化、文本 Diff、二维码、时间戳、图片压缩、图片裁剪、图片涂鸦、地图对齐、SEO 结构。页面仍是原来的 HTML，不是 Swift 重写。
 
 界面是中文。没有账号、没有遥测、日志服务不监听外网。
 
@@ -59,7 +59,7 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
 
 面板里的「复制接入说明」包含 ingest 地址、incoming 文件、正式日志路径和上面的命令。
 
-「网页工具」里的页面在 `个人工具.app/Contents/Resources/WebTools/`。字体和图标已经放进包里，打开页面不请求 Google Fonts 或 jsDelivr。JSON 和时间戳页保留 FeHelper 的 `NOTICE.txt`。
+网页页面在 `个人工具.app/Contents/Resources/WebTools/`。面板直接打开九个工具页。工具箱首页也在包里，但面板不为它单独放一行。字体和图标已经放进包里，打开页面不请求 Google Fonts 或 jsDelivr。JSON 和时间戳页保留 FeHelper 的 `NOTICE.txt`。
 
 有些鼠标的「平滑滚动」会被系统标成连续滚动，看起来和触控板一样，因此不会被反转。关掉厂商软件里的平滑滚动后，齿格滚轮才会反转。
 
@@ -106,7 +106,7 @@ Menu-bar utilities for macOS 13 or later:
 - Reverse a discrete mouse wheel, leaving trackpad and Magic Mouse natural scrolling alone. Derived from [mouse-scroll-flip](https://github.com/yerled/mouse-scroll-flip) (MIT).
 - Double-tap Command to open or close a tool panel. The eyedropper row opens the loupe. Click copies `#RRGGBB`. Escape cancels.
 - A localhost debug ingest server on `127.0.0.1:9473`. Logs are stored in `/Users/yuanguanglong/Documents/grok/debug-logs/`. The last on/off switch is restored at launch.
-- A Web Tools group in the panel. Each row closes the panel and opens a local HTML file in the default browser. The pages are the original files, including the FeHelper JSON and timestamp ports.
+- Nine web-tool rows in the same panel as the native tools, with no group headings. Each row closes the panel and opens that tool's local HTML file in the default browser. The toolbox home page is packaged and is not a panel row. The pages are the original HTML, including the FeHelper JSON and timestamp ports.
 
 The app UI is Chinese. There is no account, telemetry, or network client.
 

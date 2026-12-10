@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Check that the packaged web toolbox can be opened as local files.
 
-Reads catalog.txt, requires the nine tools and the home page, and resolves
-relative href/src/url() references from HTML and CSS. Remote http(s) links are
-reported and do not fail the check. A missing local file does.
+Reads catalog.txt. The panel lists the nine web tools as ordinary rows.
+index.html stays in the package and is not a panel row. Relative href/src/url()
+references from HTML and CSS are resolved. Remote http(s) links are reported
+and do not fail the check.
 """
 
 import os
 import re
 import sys
 
-REQUIRED = [
-    ("web-home", "网页工具箱首页", "index.html"),
+PANEL = [
     ("web-json", "JSON 格式化", "tools/json-format/index.html"),
     ("web-text-diff", "文本 Diff", "tools/text-diff.html"),
     ("web-qr", "二维码", "tools/qr-code.html"),
@@ -88,15 +88,22 @@ def check(root):
     if not os.path.isfile(catalog_path):
         return fail("missing catalog.txt")
     parsed = parse_catalog(catalog_path)
-    if parsed != REQUIRED:
+    if parsed != PANEL:
         print("catalog:")
         for row in parsed or []:
             print("  " + " | ".join(row))
-        status = fail("catalog.txt is not the homepage plus the nine tools")
+        status = fail("catalog.txt should list the nine web tools and not the home page")
     else:
-        print(f"catalog entries: {len(parsed)}")
+        print("panel rows: nine web tools, no home page")
+    if any(row[2] == "index.html" for row in (parsed or [])):
+        status = fail("catalog.txt includes the toolbox home page")
 
-    for _id, _title, relative in REQUIRED:
+    home_path = os.path.join(root, "index.html")
+    if not os.path.isfile(home_path):
+        status = fail("missing packaged index.html")
+    else:
+        print("packaged index.html is not a panel row")
+    for _tool_id, _title, relative in PANEL:
         path = os.path.join(root, relative)
         if not os.path.isfile(path):
             status = fail(f"missing page {relative}")

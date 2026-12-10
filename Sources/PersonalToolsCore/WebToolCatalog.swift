@@ -15,7 +15,6 @@ public struct WebToolRegistration: Equatable, Sendable, Identifiable {
 
 /// Parses `WebTools/catalog.txt`. One tool per line: id, title, relative path, separated by tabs.
 public enum WebToolCatalog {
-    public static let sectionTitle = "网页工具"
     public static let openStatus = "在浏览器中打开"
 
     public static func parse(_ text: String) -> [WebToolRegistration] {
