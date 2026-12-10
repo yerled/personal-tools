@@ -100,6 +100,40 @@ case "$ZIP_LISTING" in
   *"personal-tools-log"*) ;;
   *) fail "zip is missing personal-tools-log" ;;
 esac
+case "$ZIP_LISTING" in
+  *"OPEN-ME.txt"*) ;;
+  *) fail "zip is missing OPEN-ME.txt" ;;
+esac
+case "$ZIP_LISTING" in
+  *"LICENSE.txt"*) ;;
+  *) fail "zip is missing LICENSE.txt" ;;
+esac
+case "$ZIP_LISTING" in
+  *"THIRD_PARTY_NOTICES.txt"*) ;;
+  *) fail "zip is missing THIRD_PARTY_NOTICES.txt" ;;
+esac
+
+note "DMG layout:"
+LAYOUT_MOUNT="$(mktemp -d /tmp/personal-tools-dmg-check.XXXXXX)"
+cleanup_layout() {
+  if [[ -n "${LAYOUT_MOUNT:-}" && -d "$LAYOUT_MOUNT" ]]; then
+    hdiutil detach "$LAYOUT_MOUNT" >/dev/null 2>&1 || hdiutil detach -force "$LAYOUT_MOUNT" >/dev/null 2>&1 || true
+    rmdir "$LAYOUT_MOUNT" >/dev/null 2>&1 || true
+    LAYOUT_MOUNT=""
+  fi
+}
+trap cleanup_layout EXIT
+hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint "$LAYOUT_MOUNT" "${DMG[0]}"
+set +e
+LAYOUT_OUT="$(python3 "$ROOT/scripts/check-dmg-layout.py" "$LAYOUT_MOUNT" "$ROOT/packaging/dmg-layout.env" 2>&1)"
+LAYOUT_STATUS=$?
+set -e
+printf '%s\n' "$LAYOUT_OUT" | tee -a "$REPORT"
+cleanup_layout
+trap - EXIT
+if [[ "$LAYOUT_STATUS" -ne 0 ]]; then
+  fail "DMG layout check failed"
+fi
 
 note "sha256:"
 shasum -a 256 "${ZIP[0]}" "${DMG[0]}" | tee -a "$REPORT"

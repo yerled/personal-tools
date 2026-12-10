@@ -95,34 +95,8 @@ cp "$ROOT/THIRD_PARTY_NOTICES.md" "$STAGE/THIRD_PARTY_NOTICES.txt"
 ZIP="$DIST/PersonalTools-${VERSION}-macOS.zip"
 ditto -c -k --keepParent "$STAGE" "$ZIP"
 
-DMG_ROOT="$(mktemp -d)"
-trap 'rm -rf "$DMG_ROOT"' EXIT
-mkdir -p "$DMG_ROOT"
-cp -R "$APP" "$DMG_ROOT/"
-cp "$ROOT/packaging/OPEN-ME.txt" "$DMG_ROOT/OPEN-ME.txt"
-cp "$ROOT/packaging/personal-tools-log" "$DMG_ROOT/personal-tools-log"
-chmod 755 "$DMG_ROOT/personal-tools-log"
-cp "$ROOT/LICENSE" "$DMG_ROOT/LICENSE.txt"
-cp "$ROOT/THIRD_PARTY_NOTICES.md" "$DMG_ROOT/THIRD_PARTY_NOTICES.txt"
-ln -s /Applications "$DMG_ROOT/Applications"
-
 DMG="$DIST/PersonalTools-${VERSION}-macOS.dmg"
-for attempt in 1 2 3 4 5; do
-  if hdiutil create \
-    -volname "个人工具" \
-    -srcfolder "$DMG_ROOT" \
-    -ov \
-    -format UDZO \
-    "$DMG"; then
-    break
-  fi
-  if [[ "$attempt" == "5" ]]; then
-    echo "hdiutil failed after 5 attempts" >&2
-    exit 1
-  fi
-  echo "hdiutil failed (attempt ${attempt}), retrying" >&2
-  sleep 2
-done
+"$ROOT/scripts/make-dmg.sh" "$APP" "$DMG"
 
 echo "App: $APP"
 echo "Zip: $ZIP"

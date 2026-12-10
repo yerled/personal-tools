@@ -47,6 +47,7 @@ jobs:
           path: |
             dist/*.zip
             dist/*.dmg
+            dist/dmg-background.png
             dist/package-report.txt
           if-no-files-found: error
 
@@ -67,7 +68,7 @@ jobs:
             ## 安装
 
             1. 下载 `PersonalTools-*-macOS.dmg`（或 `.zip`）。
-            2. 把「个人工具」拖到「应用程序」。
+            2. 打开 DMG。窗口左边是「个人工具」，右边是「应用程序」，背景上有箭头和「拖到这里安装」。把应用拖到「应用程序」。说明文件在映像里，不出现在这个窗口里。
             3. 右键应用，选择「打开」，再点一次「打开」。若系统提示已损坏：
                `xattr -dr com.apple.quarantine "/Applications/个人工具.app"`
             4. 允许「辅助功能」和「屏幕录制」。保持「自然滚动」打开。

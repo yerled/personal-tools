@@ -12,7 +12,7 @@
 
 安装
 ----
-1. 把「个人工具.app」拖到「应用程序」文件夹。
+1. 打开磁盘映像。左边是「个人工具」，右边是「应用程序」，中间的箭头写着「拖到这里安装」。把应用拖到「应用程序」。
 2. 按住 Control 点按（或右键）应用，选择「打开」，再点一次「打开」。
    如果系统提示应用已损坏或来自身份不明的开发者，在终端执行：
 
@@ -59,7 +59,7 @@ warning does not mean the file is damaged.
 
 Install
 -------
-1. Drag 个人工具.app to the Applications folder.
+1. Open the disk image. Drag 个人工具 onto 应用程序. The window has an arrow and the caption 拖到这里安装.
 2. Control-click the app, choose Open, then Open again.
    If macOS says the app is damaged or from an unidentified developer:
 

@@ -15,7 +15,7 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
 
 从 [Releases](https://github.com/yerled/personal-tools/releases) 或本分支的 GitHub Actions artifact 下载 `PersonalTools-*-macOS.dmg`（或 `.zip`）。
 
-1. 打开磁盘映像，把 **个人工具** 拖到「应用程序」。
+1. 打开磁盘映像。窗口左边是 **个人工具**，右边是 **应用程序**，背景中间有箭头和「拖到这里安装」。把应用拖到「应用程序」。说明文件还在映像里，但不会出现在这个窗口里。
 2. 直接双击会被系统拒绝。在访达里按住 Control 点按应用，选择「打开」，再点一次「打开」。
 3. 如果提示已损坏或来自身份不明的开发者：
 
@@ -89,9 +89,9 @@ GitHub Actions 工作流 `.github/workflows/build.yml` 在 `macos-26` 上跑测�
 - 本机日志的 JSON / NDJSON、半行 incoming、轮转、CORS、127.0.0.1 绑定，以及 `log list/show/clear`
 - 事件 tap 的掩码：滚轮 tap 只有滚轮；取色 tap 只有左键和 keyDown，且只在放大镜出现时吞掉左键和 Esc
 
-macOS 工作流额外核对 `CGEventType`、修饰键掩码，以及像素缓冲的上下方向，并检查成品的架构、最低系统版本和 ad-hoc 签名。
+macOS 工作流额外核对 `CGEventType`、修饰键掩码，以及像素缓冲的上下方向，并检查成品的架构、最低系统版本和 ad-hoc 签名。它会挂载 DMG，核对 `.DS_Store` 里的图标位置、背景图尺寸，以及说明文件的隐藏标记。
 
-没有在真机上点过菜单、工具面板、滚轮或取色放大镜，也没有看过系统权限弹窗。面板外观、连按手感和取色衔接都还没在 Mac 桌面上验证。
+没有在真机上点过菜单、工具面板、滚轮或取色放大镜，也没有看过系统权限弹窗。面板外观、连按手感和取色衔接都还没在 Mac 桌面上验证。安装窗口的背景和 `.DS_Store` 做过文件检查，没有在访达里截到打开后的窗口。
 
 ---
 
@@ -107,7 +107,7 @@ The app UI is Chinese. There is no account, telemetry, or network client.
 
 The download is a universal **ad-hoc signed** binary. It is **not notarized**.
 
-Install by dragging `个人工具.app` to Applications, then Control-click → Open. If Gatekeeper reports a damaged app:
+Open the disk image. The window shows 个人工具 on the left and 应用程序 on the right, with an arrow and “拖到这里安装” on the background. Drag the app onto 应用程序. The notes stay in the image and are hidden in that window. Then Control-click → Open. If Gatekeeper reports a damaged app:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/个人工具.app"
