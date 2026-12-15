@@ -8,7 +8,7 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
 - **本机日志**。只监听 `127.0.0.1:9473` 的 `POST /ingest/<会话号>`。日志目录是 `/Users/yuanguanglong/Documents/grok/debug-logs/`。上次开着，下次启动应用会自动开；上次关着就不会开。
 - **网页工具**。和滚轮、取色、日志在同一个面板里，各占一行，没有分组。点一行会关掉面板，并用默认浏览器打开应用包里对应的本地网页：JSON 格式化、文本 Diff、二维码、时间戳、图片压缩、图片裁剪、图片涂鸦、地图对齐、SEO 结构。页面仍是原来的 HTML，不是 Swift 重写。
 
-界面是中文。没有账号、没有遥测、日志服务不监听外网。
+界面是中文。没有账号、没有遥测、日志服务不监听外网。访达和磁盘映像里的应用图标是蓝底圆角方块，中间是 3 行 4 列共 12 个彩色小方块。
 
 最低系统：**macOS 13**。二进制是 **arm64 + x86_64**。安装包是 **临时签名（ad-hoc）**，**没有 Apple 公证**。没有使用付费开发者证书。
 
@@ -108,7 +108,7 @@ Menu-bar utilities for macOS 13 or later:
 - A localhost debug ingest server on `127.0.0.1:9473`. Logs are stored in `/Users/yuanguanglong/Documents/grok/debug-logs/`. The last on/off switch is restored at launch.
 - Nine web-tool rows in the same panel as the native tools, with no group headings. Each row closes the panel and opens that tool's local HTML file in the default browser. The toolbox home page is packaged and is not a panel row. The pages are the original HTML, including the FeHelper JSON and timestamp ports.
 
-The app UI is Chinese. There is no account, telemetry, or network client.
+The app UI is Chinese. There is no account, telemetry, or network client. The Finder and disk-image icon is a blue rounded tile with twelve smaller colored tiles, one for each tool in the panel.
 
 The download is a universal **ad-hoc signed** binary. It is **not notarized**.
 

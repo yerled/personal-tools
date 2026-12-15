@@ -113,6 +113,10 @@ case "$ZIP_LISTING" in
   *) fail "zip is missing THIRD_PARTY_NOTICES.txt" ;;
 esac
 
+note "App icon:"
+ICON_OUT="$(python3 "$ROOT/scripts/prepare_icon.py" --check-icns "$APP/Contents/Resources/AppIcon.icns" 2>&1)" || fail "app icon check failed: $ICON_OUT"
+printf '%s\n' "$ICON_OUT" | tee -a "$REPORT"
+
 note "Web tools:"
 WEB_ROOT="$APP/Contents/Resources/WebTools"
 if [[ ! -d "$WEB_ROOT" ]]; then
