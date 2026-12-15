@@ -289,6 +289,7 @@ def icns_images(path):
     if total != len(data):
         raise ValueError(f"icns length {total} does not match file size {len(data)}")
     images = {}
+    raw_elements = {}
     kinds = []
     index = 8
     while index + 8 <= len(data):
@@ -298,6 +299,7 @@ def icns_images(path):
             raise ValueError(f"bad icns element {kind!r}")
         payload = data[index + 8 : index + length]
         kinds.append(f"{kind.decode('ascii', 'replace')}:{len(payload)}")
+        raw_elements[kind] = payload
         if payload.startswith(b"\x89PNG\r\n\x1a\n"):
             width, height, rows = decode_png(payload)
             if width != height:
@@ -310,18 +312,33 @@ def icns_images(path):
                 preview = payload[:8].hex()
                 raise ValueError(f"could not read {kind.decode('ascii', 'replace')} ({preview}): {error}") from error
         index += length
-    return images, kinds
+    return images, kinds, raw_elements
+
+
+def describe_alpha(rows):
+    lines = []
+    for row in rows:
+        chars = []
+        for x in range(len(rows)):
+            alpha = row[x * 4 + 3]
+            chars.append("." if alpha < 20 else "#")
+        lines.append("".join(chars))
+    return " / ".join(lines)
 
 
 def check_icns(path):
-    images, kinds = icns_images(path)
+    images, kinds, raw_elements = icns_images(path)
     required = {16, 32, 64, 128, 256, 512, 1024}
     missing = required - set(images)
     if missing:
         raise ValueError(f"icns is missing sizes {sorted(missing)}; elements {', '.join(kinds)}")
     assert_source(1024, 1024, images[1024])
-    assert_grid(images[16])
-    assert_grid(images[32])
+    try:
+        assert_grid(images[16])
+        assert_grid(images[32])
+    except ValueError as error:
+        small = raw_elements.get(b"ic04", b"")
+        raise ValueError(f"{error}; 16px mask {describe_alpha(images[16])}; ic04 {small.hex()}") from error
     print("icon: 1024 source matches the twelve-tile mark")
     print("icon elements: " + ", ".join(kinds))
     print("icon 16px and 32px grids: twelve tiles remain distinct from the blue field")
