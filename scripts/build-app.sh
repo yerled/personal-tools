@@ -74,6 +74,9 @@ sed \
   "$ROOT/packaging/Info.plist" > "$APP/Contents/Info.plist"
 
 "$ROOT/scripts/make-icon.sh" "$APP/Contents/Resources/AppIcon.icns"
+mkdir -p "$APP/Contents/Resources/ToolIcons" "$APP/Contents/Resources/MenuBar"
+cp "$ROOT/packaging/tool-icons/"*.png "$APP/Contents/Resources/ToolIcons/"
+cp "$ROOT/packaging/menu-bar/"*.png "$APP/Contents/Resources/MenuBar/"
 cp "$ROOT/packaging/personal-tools-log" "$APP/Contents/Resources/personal-tools-log"
 chmod 755 "$APP/Contents/Resources/personal-tools-log"
 if [[ ! -f "$ROOT/WebTools/catalog.txt" || ! -f "$ROOT/WebTools/index.html" ]]; then

@@ -8,7 +8,7 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
 - **本机日志**。只监听 `127.0.0.1:9473` 的 `POST /ingest/<会话号>`。日志目录是 `/Users/yuanguanglong/Documents/grok/debug-logs/`。上次开着，下次启动应用会自动开；上次关着就不会开。
 - **网页工具**。和滚轮、取色、日志在同一个面板里，各占一行，没有分组。点一行会关掉面板，并用默认浏览器打开应用包里对应的本地网页：JSON 格式化、文本 Diff、二维码、时间戳、图片压缩、图片裁剪、图片涂鸦、地图对齐、SEO 结构。页面仍是原来的 HTML，不是 Swift 重写。
 
-界面是中文。没有账号、没有遥测、日志服务不监听外网。访达和磁盘映像里的应用图标是蓝底圆角方块，中间是 3 行 4 列共 12 个彩色小方块。
+界面是中文。没有账号、没有遥测、日志服务不监听外网。访达和磁盘映像里的应用图标是蓝底圆角方块，中间是 3 行 4 列共 12 个彩色小方块。菜单栏状态图标是同一套格子的单色小图。工具面板里每个名称前面有各自的图标。
 
 最低系统：**macOS 13**。二进制是 **arm64 + x86_64**。安装包是 **临时签名（ad-hoc）**，**没有 Apple 公证**。没有使用付费开发者证书。
 
@@ -25,7 +25,7 @@ macOS 菜单栏小工具。功能各自开关，选择会记住：
    ```
 
    这是 Gatekeeper 在拦截未公证的下载，不是文件坏了。
-4. 菜单栏出现滴管图标，程序坞里没有图标。
+4. 菜单栏出现 12 个小方格组成的图标，程序坞里没有图标。功能开着时格子是实心的，都关着时格子更轻。
 5. 按提示允许 **辅助功能** 和 **屏幕录制**。也可以用菜单里的入口打开系统设置。如果之前拒绝过，macOS 不会反复弹窗，需要手动打开开关。允许辅助功能之后一般不用注销。屏幕录制有时要退出应用再打开。
 6. 让 **自然滚动** 保持打开。
 7. 如果单独的 Mouse Scroll Flip 还在运行，请退出。两份一起会把滚轮翻转两次。
@@ -108,7 +108,7 @@ Menu-bar utilities for macOS 13 or later:
 - A localhost debug ingest server on `127.0.0.1:9473`. Logs are stored in `/Users/yuanguanglong/Documents/grok/debug-logs/`. The last on/off switch is restored at launch.
 - Nine web-tool rows in the same panel as the native tools, with no group headings. Each row closes the panel and opens that tool's local HTML file in the default browser. The toolbox home page is packaged and is not a panel row. The pages are the original HTML, including the FeHelper JSON and timestamp ports.
 
-The app UI is Chinese. There is no account, telemetry, or network client. The Finder and disk-image icon is a blue rounded tile with twelve smaller colored tiles, one for each tool in the panel.
+The app UI is Chinese. There is no account, telemetry, or network client. The Finder and disk-image icon is a blue rounded tile with twelve smaller colored tiles. The menu-bar status icon is a monochrome version of that grid. Each panel row has its own icon in front of the name.
 
 The download is a universal **ad-hoc signed** binary. It is **not notarized**.
 

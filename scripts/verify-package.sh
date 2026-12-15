@@ -113,6 +113,10 @@ case "$ZIP_LISTING" in
   *) fail "zip is missing THIRD_PARTY_NOTICES.txt" ;;
 esac
 
+note "Row and menu-bar icons:"
+ICON_OUT="$(python3 "$ROOT/scripts/render_tool_icons.py" --check "$APP/Contents/Resources/ToolIcons" "$APP/Contents/Resources/MenuBar" 2>&1)" || fail "row icon check failed: $ICON_OUT"
+printf '%s\n' "$ICON_OUT" | tee -a "$REPORT"
+
 note "App icon:"
 ICON_OUT="$(python3 "$ROOT/scripts/prepare_icon.py" --check-icns "$APP/Contents/Resources/AppIcon.icns" 2>&1)" || fail "app icon check failed: $ICON_OUT"
 printf '%s\n' "$ICON_OUT" | tee -a "$REPORT"

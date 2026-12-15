@@ -150,6 +150,27 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
         column.spacing = 6
         column.translatesAutoresizingMaskIntoConstraints = false
 
+        let line = NSStackView()
+        line.orientation = .horizontal
+        line.alignment = .centerY
+        line.spacing = 10
+        line.translatesAutoresizingMaskIntoConstraints = false
+
+        if let icon = ToolIcon.panel(item.id) {
+            let iconButton = NSButton()
+            iconButton.identifier = NSUserInterfaceItemIdentifier(item.id)
+            iconButton.target = self
+            iconButton.action = #selector(rowClicked(_:))
+            iconButton.isBordered = false
+            iconButton.image = icon
+            iconButton.imagePosition = .imageOnly
+            iconButton.imageScaling = .scaleProportionallyDown
+            iconButton.translatesAutoresizingMaskIntoConstraints = false
+            iconButton.widthAnchor.constraint(equalToConstant: 28).isActive = true
+            iconButton.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            line.addArrangedSubview(iconButton)
+        }
+
         let button = NSButton()
         button.identifier = NSUserInterfaceItemIdentifier(item.id)
         button.target = self
@@ -162,8 +183,10 @@ final class ToolPanelController: NSWindowController, NSWindowDelegate {
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 40).isActive = true
         button.translatesAutoresizingMaskIntoConstraints = false
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        column.addArrangedSubview(button)
-        button.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
+        button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        line.addArrangedSubview(button)
+        column.addArrangedSubview(line)
+        line.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
 
         if item.id == ToolIDs.logService {
             let actions = NSStackView()

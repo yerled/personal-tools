@@ -205,23 +205,19 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     private func applyIcon(active: Bool) {
-        let symbol = active ? "eyedropper.halffull" : "eyedropper"
-        if displayedSymbol == symbol, statusItem.button?.image != nil {
+        let name = active ? "active" : "idle"
+        if displayedSymbol == name, statusItem.button?.image != nil {
             return
         }
-        displayedSymbol = symbol
-        let configuration = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
-        let configured = NSImage(systemSymbolName: symbol, accessibilityDescription: ChineseCopy.appName)?
-            .withSymbolConfiguration(configuration)
-        let fallback = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: ChineseCopy.appName)
-        if let image = configured ?? fallback {
-            image.isTemplate = true
+        displayedSymbol = name
+        if let image = ToolIcon.menuBar(active: active) {
             statusItem.button?.image = image
             statusItem.button?.title = ""
         } else {
+            statusItem.button?.image = nil
             statusItem.button?.title = "具"
         }
-        statusItem.button?.appearsDisabled = !active
+        statusItem.button?.appearsDisabled = false
         statusItem.button?.toolTip = ChineseCopy.appName
     }
 
