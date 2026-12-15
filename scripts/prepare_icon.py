@@ -229,6 +229,11 @@ RAW_ARGB = {b"ic04": 16, b"ic05": 32}
 
 
 def unpack_packbits(data, expected):
+    """Decode the PackBits variant iconutil uses for ic04 and ic05.
+
+    A header below 128 copies the next header+1 bytes. A header of 128 or
+    more repeats the next byte (header & 0x7f) + 3 times.
+    """
     output = bytearray()
     index = 0
     while len(output) < expected:
@@ -240,10 +245,13 @@ def unpack_packbits(data, expected):
             count = header + 1
             output.extend(data[index : index + count])
             index += count
-        elif header > 128:
-            output.extend([data[index]] * (257 - header))
+        else:
+            count = (header & 0x7f) + 3
+            output.extend([data[index]] * count)
             index += 1
-    return output[:expected], index
+    if len(output) != expected:
+        raise ValueError(f"packbits produced {len(output)} bytes, expected {expected}")
+    return output, index
 
 
 def decode_argb(payload, size):
@@ -305,13 +313,15 @@ def icns_images(path):
             if width != height:
                 raise ValueError(f"icon representation is {width}x{height}")
             images[width] = rows
-        elif kind in RAW_ARGB and RAW_ARGB[kind] not in images:
-            try:
-                images[RAW_ARGB[kind]] = decode_argb(payload, RAW_ARGB[kind])
-            except (ValueError, IndexError) as error:
-                preview = payload[:8].hex()
-                raise ValueError(f"could not read {kind.decode('ascii', 'replace')} ({preview}): {error}") from error
         index += length
+    for kind, size in RAW_ARGB.items():
+        if size in images or kind not in raw_elements:
+            continue
+        try:
+            images[size] = decode_argb(raw_elements[kind], size)
+        except (ValueError, IndexError) as error:
+            preview = raw_elements[kind][:8].hex()
+            raise ValueError(f"could not read {kind.decode('ascii', 'replace')} ({preview}): {error}") from error
     return images, kinds, raw_elements
 
 
@@ -337,14 +347,16 @@ def check_icns(path):
         assert_grid(images[16])
         assert_grid(images[32])
     except ValueError as error:
-        small = raw_elements.get(b"ic04", b"")
-        raise ValueError(f"{error}; 16px mask {describe_alpha(images[16])}; ic04 {small.hex()}") from error
+        raise ValueError(f"{error}; 16px mask {describe_alpha(images[16])}") from error
     print("icon: 1024 source matches the twelve-tile mark")
     print("icon elements: " + ", ".join(kinds))
     print("icon 16px and 32px grids: twelve tiles remain distinct from the blue field")
 
 
 def self_test():
+    repeated, consumed = unpack_packbits(bytes([0x80, 0x11, 0x00, 0x22]), 4)
+    if repeated != bytes([0x11, 0x11, 0x11, 0x22]) or consumed != 4:
+        raise ValueError("icon packbits repeat count is wrong")
     _width, _height, rows = read_png(SOURCE)
     assert_source(1024, 1024, rows)
     with tempfile.TemporaryDirectory() as directory:
