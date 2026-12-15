@@ -224,28 +224,61 @@ def write_iconset(directory, rows):
         assert_grid(scaled_rows)
 
 
-# iconutil stores 16x16 as uncompressed ARGB rather than PNG.
+# iconutil stores 16x16 and 32x32 as PackBits ARGB, with an ARGB header.
 RAW_ARGB = {b"ic04": 16, b"ic05": 32}
 
 
-def decode_argb(payload, size):
-    expected = size * size * 4
-    if len(payload) != expected:
-        raise ValueError(f"{size}px ARGB icon is {len(payload)} bytes, expected {expected}")
-    rows = []
+def unpack_packbits(data, expected):
+    output = bytearray()
     index = 0
-    for _y in range(size):
+    while len(output) < expected:
+        if index >= len(data):
+            raise ValueError(f"packbits ended at {len(output)} of {expected} bytes")
+        header = data[index]
+        index += 1
+        if header < 128:
+            count = header + 1
+            output.extend(data[index : index + count])
+            index += count
+        elif header > 128:
+            output.extend([data[index]] * (257 - header))
+            index += 1
+    return output[:expected], index
+
+
+def decode_argb(payload, size):
+    raw = payload[4:] if payload.startswith(b"ARGB") else payload
+    channel_length = size * size
+    channels = []
+    index = 0
+    for _channel in range(4):
+        channel, consumed = unpack_packbits(raw[index:], channel_length)
+        channels.append(channel)
+        index += consumed
+    alpha, red, green, blue = channels
+    rows = []
+    for y in range(size):
         row = bytearray(size * 4)
         for x in range(size):
-            alpha, red, green, blue = payload[index : index + 4]
-            index += 4
+            offset = y * size + x
             base = x * 4
-            row[base] = red
-            row[base + 1] = green
-            row[base + 2] = blue
-            row[base + 3] = alpha
+            row[base] = red[offset]
+            row[base + 1] = green[offset]
+            row[base + 2] = blue[offset]
+            row[base + 3] = alpha[offset]
         rows.append(row)
     return rows
+
+
+def pack_literals(data):
+    packed = bytearray()
+    index = 0
+    while index < len(data):
+        count = min(128, len(data) - index)
+        packed.append(count - 1)
+        packed.extend(data[index : index + count])
+        index += count
+    return bytes(packed)
 
 
 def icns_images(path):
@@ -270,8 +303,12 @@ def icns_images(path):
             if width != height:
                 raise ValueError(f"icon representation is {width}x{height}")
             images[width] = rows
-        elif kind in RAW_ARGB and len(payload) == RAW_ARGB[kind] * RAW_ARGB[kind] * 4:
-            images[RAW_ARGB[kind]] = decode_argb(payload, RAW_ARGB[kind])
+        elif kind in RAW_ARGB and RAW_ARGB[kind] not in images:
+            try:
+                images[RAW_ARGB[kind]] = decode_argb(payload, RAW_ARGB[kind])
+            except (ValueError, IndexError) as error:
+                preview = payload[:8].hex()
+                raise ValueError(f"could not read {kind.decode('ascii', 'replace')} ({preview}): {error}") from error
         index += length
     return images, kinds
 
@@ -304,12 +341,17 @@ def self_test():
             blob = open(os.path.join(directory, name), "rb").read()
             if size == 16:
                 _width, _height, small_rows = decode_png(blob)
-                raw = bytearray()
-                for row in small_rows:
+                channels = [bytearray(256) for _channel in range(4)]
+                for y, row in enumerate(small_rows):
                     for x in range(16):
                         red, green, blue, alpha = row[x * 4 : x * 4 + 4]
-                        raw.extend((alpha, red, green, blue))
-                elements.append(b"ic04" + struct.pack(">I", 8 + len(raw)) + bytes(raw))
+                        offset = y * 16 + x
+                        channels[0][offset] = alpha
+                        channels[1][offset] = red
+                        channels[2][offset] = green
+                        channels[3][offset] = blue
+                raw = b"ARGB" + b"".join(pack_literals(channel) for channel in channels)
+                elements.append(b"ic04" + struct.pack(">I", 8 + len(raw)) + raw)
                 continue
             elements.append(b"icnS" + struct.pack(">I", 8 + len(blob)) + blob)
         body = b"".join(elements)
