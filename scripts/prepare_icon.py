@@ -224,14 +224,39 @@ def write_iconset(directory, rows):
         assert_grid(scaled_rows)
 
 
-def pngs_in_icns(path):
+# iconutil stores 16x16 as uncompressed ARGB rather than PNG.
+RAW_ARGB = {b"ic04": 16, b"ic05": 32}
+
+
+def decode_argb(payload, size):
+    expected = size * size * 4
+    if len(payload) != expected:
+        raise ValueError(f"{size}px ARGB icon is {len(payload)} bytes, expected {expected}")
+    rows = []
+    index = 0
+    for _y in range(size):
+        row = bytearray(size * 4)
+        for x in range(size):
+            alpha, red, green, blue = payload[index : index + 4]
+            index += 4
+            base = x * 4
+            row[base] = red
+            row[base + 1] = green
+            row[base + 2] = blue
+            row[base + 3] = alpha
+        rows.append(row)
+    return rows
+
+
+def icns_images(path):
     data = open(path, "rb").read()
     if data[:4] != b"icns":
         raise ValueError("not an icns file")
     total = struct.unpack(">I", data[4:8])[0]
     if total != len(data):
         raise ValueError(f"icns length {total} does not match file size {len(data)}")
-    found = []
+    images = {}
+    kinds = []
     index = 8
     while index + 8 <= len(data):
         kind = data[index : index + 4]
@@ -239,34 +264,30 @@ def pngs_in_icns(path):
         if length < 8 or index + length > len(data):
             raise ValueError(f"bad icns element {kind!r}")
         payload = data[index + 8 : index + length]
+        kinds.append(f"{kind.decode('ascii', 'replace')}:{len(payload)}")
         if payload.startswith(b"\x89PNG\r\n\x1a\n"):
-            found.append((kind.decode("ascii", "replace"), payload))
+            width, height, rows = decode_png(payload)
+            if width != height:
+                raise ValueError(f"icon representation is {width}x{height}")
+            images[width] = rows
+        elif kind in RAW_ARGB and len(payload) == RAW_ARGB[kind] * RAW_ARGB[kind] * 4:
+            images[RAW_ARGB[kind]] = decode_argb(payload, RAW_ARGB[kind])
         index += length
-    return found
+    return images, kinds
 
 
 def check_icns(path):
-    images = pngs_in_icns(path)
-    sizes = set()
-    largest = None
-    small = None
-    for _kind, payload in images:
-        width, height, rows = decode_png(payload)
-        if width != height:
-            raise ValueError(f"icon representation is {width}x{height}")
-        sizes.add(width)
-        if largest is None or width > len(largest):
-            largest = rows
-        if width == 16:
-            small = rows
-    missing = {16, 32, 64, 128, 256, 512, 1024} - sizes
+    images, kinds = icns_images(path)
+    required = {16, 32, 64, 128, 256, 512, 1024}
+    missing = required - set(images)
     if missing:
-        raise ValueError(f"icns is missing sizes {sorted(missing)}; found {sorted(sizes)}")
-    assert_source(1024, 1024, largest)
-    assert_grid(small)
+        raise ValueError(f"icns is missing sizes {sorted(missing)}; elements {', '.join(kinds)}")
+    assert_source(1024, 1024, images[1024])
+    assert_grid(images[16])
+    assert_grid(images[32])
     print("icon: 1024 source matches the twelve-tile mark")
-    print("icon sizes: " + ", ".join(str(size) for size in sorted(sizes)))
-    print("icon 16px grid: twelve tiles remain distinct from the blue field")
+    print("icon elements: " + ", ".join(kinds))
+    print("icon 16px and 32px grids: twelve tiles remain distinct from the blue field")
 
 
 def self_test():
@@ -279,8 +300,17 @@ def self_test():
         if copied != source_bytes:
             raise ValueError("1024 icon was recompressed")
         elements = []
-        for name, _size in ICONSET:
+        for name, size in ICONSET:
             blob = open(os.path.join(directory, name), "rb").read()
+            if size == 16:
+                _width, _height, small_rows = decode_png(blob)
+                raw = bytearray()
+                for row in small_rows:
+                    for x in range(16):
+                        red, green, blue, alpha = row[x * 4 : x * 4 + 4]
+                        raw.extend((alpha, red, green, blue))
+                elements.append(b"ic04" + struct.pack(">I", 8 + len(raw)) + bytes(raw))
+                continue
             elements.append(b"icnS" + struct.pack(">I", 8 + len(blob)) + blob)
         body = b"".join(elements)
         icns_path = os.path.join(directory, "AppIcon.icns")
