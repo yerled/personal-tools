@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../favicons/text-diff.svg" type="image/svg+xml">
+<title>文本 Diff</title>
+<script src="../lib/diff.min.js"></script>
+<style>
+  @import url('../vendor-fonts/fonts.css');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f3ee; --surface: #fff; --border: #dddad3; --text: #1a1916;
+    --muted: #7a7770; --accent: #2a5c45; --danger: #c0392b; --ok: #2a5c45;
+    --mono: 'DM Mono', monospace; --sans: 'DM Sans', sans-serif;
+  }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; padding: 1.5rem 1rem 2.5rem; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  .back { font-size: 0.82rem; color: var(--muted); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+  h1 { font-size: 1.4rem; font-weight: 500; margin: 0.75rem 0 0.25rem; }
+  .lead { color: var(--muted); font-size: 0.88rem; margin-bottom: 1rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .label { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+  textarea {
+    width: 100%; min-height: 300px; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    font-family: var(--mono); font-size: 0.8rem; line-height: 1.5;
+    resize: vertical; outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+  .toolbar { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+  .btn {
+    padding: 7px 12px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 0.85rem;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .status { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; min-height: 1.2em; }
+  .status.ok { color: var(--ok); }
+  pre {
+    background: #1a1916; color: #e8e6e1; border-radius: 10px; padding: 14px;
+    font-family: var(--mono); font-size: 0.78rem; line-height: 1.5;
+    overflow: auto; max-height: 460px; white-space: pre-wrap; word-break: break-word;
+  }
+  .add { background: rgba(42,92,69,0.35); color: #9fdfb8; }
+  .del { background: rgba(192,57,43,0.35); color: #f5b7b1; }
+  .same { color: #9a968c; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">← 工具箱</a>
+  <h1>文本 Diff</h1>
+  <p class="lead">两侧任意文本按行对比，不解析 JSON。全部本地处理。</p>
+  <div class="grid">
+    <div>
+      <div class="label">左侧（旧）</div>
+      <textarea id="left" spellcheck="false">hello world
+version 1
+keep this line</textarea>
+    </div>
+    <div>
+      <div class="label">右侧（新）</div>
+      <textarea id="right" spellcheck="false">hello world
+version 2
+keep this line
+new line</textarea>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button class="btn primary" type="button" id="btnDiff">对比</button>
+    <button class="btn" type="button" id="btnSwap">左右交换</button>
+    <button class="btn" type="button" id="btnClear">清空</button>
+    <button class="btn" type="button" id="btnReset">重置示例</button>
+  </div>
+  <div class="status" id="status"></div>
+  <pre id="out" hidden></pre>
+</div>
+<script>
+(function () {
+  var left = document.getElementById('left');
+  var right = document.getElementById('right');
+  var statusEl = document.getElementById('status');
+  var out = document.getElementById('out');
+  var sampleL = left.value;
+  var sampleR = right.value;
+
+  function countLines(text) {
+    if (!text) return 0;
+    var n = text.split('\n');
+    if (n[n.length - 1] === '') n.pop();
+    return n.length;
+  }
+
+  function runDiff() {
+    var a = left.value;
+    var b = right.value;
+    var parts = Diff.diffLines(a, b);
+    var added = 0, removed = 0;
+    out.innerHTML = '';
+    parts.forEach(function (p) {
+      var span = document.createElement('span');
+      span.className = p.added ? 'add' : p.removed ? 'del' : 'same';
+      span.textContent = p.value;
+      out.appendChild(span);
+      var n = countLines(p.value);
+      if (p.added) added += n;
+      if (p.removed) removed += n;
+    });
+    out.hidden = false;
+    statusEl.className = 'status ok';
+    statusEl.textContent = '+' + added + ' / −' + removed + (added === 0 && removed === 0 ? ' · 完全相同' : '');
+  }
+
+  document.getElementById('btnDiff').onclick = runDiff;
+
+  document.getElementById('btnSwap').onclick = function () {
+    var t = left.value;
+    left.value = right.value;
+    right.value = t;
+    out.hidden = true;
+    statusEl.textContent = '';
+  };
+
+  document.getElementById('btnClear').onclick = function () {
+    left.value = '';
+    right.value = '';
+    out.hidden = true;
+    out.innerHTML = '';
+    statusEl.textContent = '';
+  };
+
+  document.getElementById('btnReset').onclick = function () {
+    left.value = sampleL;
+    right.value = sampleR;
+    out.hidden = true;
+    out.innerHTML = '';
+    statusEl.textContent = '';
+    statusEl.className = 'status';
+  };
+})();
+</script>
+</body>
+</html>

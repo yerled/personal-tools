@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../favicons/image-cropper.svg" type="image/svg+xml">
+<title>图片裁剪工具</title>
+<style>
+  @import url('../vendor-fonts/fonts.css');
+
+  :root {
+    --bg: #0e0e0f;
+    --surface: #161618;
+    --surface2: #1f1f22;
+    --border: #2a2a2e;
+    --accent: #c8f04a;
+    --accent2: #4af0c8;
+    --text: #e8e8e4;
+    --muted: #6b6b72;
+    --danger: #f04a4a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  /* Canvas area */
+  .canvas-area {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background:
+      repeating-conic-gradient(#1a1a1d 0% 25%, transparent 0% 50%) 0 0 / 24px 24px;
+  }
+
+  .drop-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    padding: 60px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    transition: border-color 0.2s, background 0.2s;
+    text-align: center;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(200, 240, 74, 0.04);
+  }
+
+  .drop-icon {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  .drop-title {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .drop-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  #canvas-wrapper {
+    position: relative;
+    display: none;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  #canvas-wrapper canvas {
+    display: block;
+  }
+
+  /* Selection overlay */
+  #selection-box {
+    position: absolute;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+    pointer-events: none;
+    display: none;
+  }
+
+  #selection-box::before,
+  #selection-box::after {
+    content: '';
+    position: absolute;
+    background: var(--accent);
+  }
+
+  /* Corner handles */
+  .handle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+    border-radius: 2px;
+    pointer-events: all;
+    cursor: pointer;
+  }
+  .handle.nw { top: -5px; left: -5px; cursor: nw-resize; }
+  .handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
+  .handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+  .handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
+  .handle.n  { top: -5px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+  .handle.s  { bottom: -5px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+  .handle.w  { top: 50%; left: -5px; transform: translateY(-50%); cursor: w-resize; }
+  .handle.e  { top: 50%; right: -5px; transform: translateY(-50%); cursor: e-resize; }
+
+  /* Size badge */
+  #size-badge {
+    position: absolute;
+    bottom: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(14,14,15,0.9);
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    display: none;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .info-key { color: var(--muted); }
+  .info-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+  }
+
+  /* Input group */
+  .input-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .input-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .input-wrap label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .input-wrap input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s;
+  }
+
+  .input-wrap input:focus {
+    border-color: var(--accent);
+  }
+
+  /* Ratio buttons */
+  .ratio-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .ratio-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 7px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+
+  .ratio-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .ratio-btn.active {
+    background: rgba(200,240,74,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Buttons */
+  .btn {
+    width: 100%;
+    padding: 11px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0e0e0f;
+    margin-bottom: 8px;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #d8ff5a;
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid rgba(240,74,74,0.3);
+  }
+
+  .btn-danger:hover {
+    background: rgba(240,74,74,0.08);
+  }
+
+  /* Preview */
+  #preview-wrap {
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #preview-wrap .section-label {
+    margin-bottom: 0;
+  }
+
+  #preview-canvas-wrap {
+    background:
+      repeating-conic-gradient(#1a1a1d 0% 25%, transparent 0% 50%) 0 0 / 14px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    min-height: 80px;
+  }
+
+  #preview-canvas {
+    max-width: 100%;
+    max-height: 160px;
+    border-radius: 4px;
+  }
+
+  .preview-info {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Format select */
+  .format-wrap {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .fmt-btn {
+    flex: 1;
+    padding: 7px;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .fmt-btn.active {
+    background: rgba(74,240,200,0.08);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .tooltip {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  #file-input { display: none; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<a href="../index.html" style="position:fixed;z-index:99999;top:10px;left:10px;font:12px/1.2 system-ui,sans-serif;color:#2a5c45;background:rgba(255,255,255,.92);padding:6px 10px;border-radius:8px;text-decoration:none;border:1px solid #dddad3;box-shadow:0 2px 8px rgba(0,0,0,.08)">← 工具箱</a>
+
+
+<header>
+  <div class="logo">CROP<span>.</span>TOOL</div>
+  <div class="tag">PNG · JPEG · WEBP · TRANSPARENCY</div>
+</header>
+
+<div class="workspace">
+  <!-- Canvas Area -->
+  <div class="canvas-area" id="canvas-area">
+    <div class="drop-zone" id="drop-zone">
+      <div class="drop-icon">📁</div>
+      <div class="drop-title">拖拽图片到此处</div>
+      <div class="drop-sub">或点击选择文件 · PNG / JPG / WEBP</div>
+    </div>
+
+    <div id="canvas-wrapper">
+      <canvas id="main-canvas"></canvas>
+      <div id="selection-box">
+        <div class="handle nw" data-dir="nw"></div>
+        <div class="handle ne" data-dir="ne"></div>
+        <div class="handle sw" data-dir="sw"></div>
+        <div class="handle se" data-dir="se"></div>
+        <div class="handle n"  data-dir="n"></div>
+        <div class="handle s"  data-dir="s"></div>
+        <div class="handle w"  data-dir="w"></div>
+        <div class="handle e"  data-dir="e"></div>
+        <div id="size-badge"></div>
+      </div>
+    </div>
+
+    <input type="file" id="file-input" accept="image/*">
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- Image Info -->
+    <div class="sidebar-section">
+      <div class="section-label">图片信息</div>
+      <div class="info-row"><span class="info-key">原始尺寸</span><span class="info-val" id="orig-size">—</span></div>
+      <div class="info-row"><span class="info-key">显示缩放</span><span class="info-val" id="scale-info">—</span></div>
+      <div class="info-row"><span class="info-key">格式</span><span class="info-val" id="fmt-info">—</span></div>
+    </div>
+
+    <!-- Selection -->
+    <div class="sidebar-section">
+      <div class="section-label">裁剪区域 (像素)</div>
+      <div class="input-group">
+        <div class="input-wrap"><label>X</label><input type="number" id="inp-x" value="0" min="0"></div>
+        <div class="input-wrap"><label>Y</label><input type="number" id="inp-y" value="0" min="0"></div>
+        <div class="input-wrap"><label>宽度</label><input type="number" id="inp-w" value="0" min="1"></div>
+        <div class="input-wrap"><label>高度</label><input type="number" id="inp-h" value="0" min="1"></div>
+      </div>
+      <div class="ratio-grid">
+        <button class="ratio-btn" data-ratio="free">自由</button>
+        <button class="ratio-btn" data-ratio="1:1">1:1</button>
+        <button class="ratio-btn" data-ratio="16:9">16:9</button>
+        <button class="ratio-btn" data-ratio="4:3">4:3</button>
+        <button class="ratio-btn" data-ratio="3:2">3:2</button>
+        <button class="ratio-btn" data-ratio="2:3">2:3</button>
+      </div>
+    </div>
+
+    <!-- Output Format -->
+    <div class="sidebar-section">
+      <div class="section-label">输出格式</div>
+      <div class="format-wrap">
+        <div class="fmt-btn active" data-fmt="image/png">PNG</div>
+        <div class="fmt-btn" data-fmt="image/jpeg">JPEG</div>
+        <div class="fmt-btn" data-fmt="image/webp">WEBP</div>
+      </div>
+      <div class="tooltip" id="fmt-tip">PNG 保留透明通道</div>
+    </div>
+
+    <!-- Actions -->
+    <div class="sidebar-section">
+      <div class="section-label">操作</div>
+      <button class="btn btn-primary" id="btn-crop" disabled>✂ 执行裁剪</button>
+      <button class="btn btn-secondary" id="btn-reset">↺ 重置选区</button>
+      <button class="btn btn-danger" id="btn-clear">✕ 清除图片</button>
+    </div>
+
+    <!-- Preview -->
+    <div id="preview-wrap">
+      <div class="section-label">裁剪预览</div>
+      <div id="preview-canvas-wrap">
+        <canvas id="preview-canvas"></canvas>
+      </div>
+      <div class="preview-info" id="preview-info"></div>
+      <button class="btn btn-primary" id="btn-download" style="margin-top:4px">⬇ 下载裁剪结果</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const dropZone    = document.getElementById('drop-zone');
+const canvasWrap  = document.getElementById('canvas-wrapper');
+const mainCanvas  = document.getElementById('main-canvas');
+const selBox      = document.getElementById('selection-box');
+const sizeBadge   = document.getElementById('size-badge');
+const fileInput   = document.getElementById('file-input');
+const prevWrap    = document.getElementById('preview-wrap');
+const prevCanvas  = document.getElementById('preview-canvas');
+const prevInfo    = document.getElementById('preview-info');
+const btnCrop     = document.getElementById('btn-crop');
+const btnReset    = document.getElementById('btn-reset');
+const btnClear    = document.getElementById('btn-clear');
+const btnDownload = document.getElementById('btn-download');
+
+const inpX = document.getElementById('inp-x');
+const inpY = document.getElementById('inp-y');
+const inpW = document.getElementById('inp-w');
+const inpH = document.getElementById('inp-h');
+
+let img = null;
+let scale = 1;
+let origW = 0, origH = 0;
+let outputFmt = 'image/png';
+let lockedRatio = null; // null = free
+
+// Selection state (in canvas display coords)
+let sel = { x:0, y:0, w:0, h:0, active:false };
+let dragging = false, resizing = false, moving = false;
+let dragStart = {x:0,y:0};
+let resizeDir = '';
+let selStart = {};
+
+// ── File loading ─────────────────────────────────────────────────────────────
+
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => loadFile(e.target.files[0]));
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadFile(f);
+});
+
+function loadFile(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => {
+    img = image;
+    origW = image.naturalWidth;
+    origH = image.naturalHeight;
+    renderCanvas();
+    document.getElementById('orig-size').textContent = `${origW} × ${origH}`;
+    document.getElementById('fmt-info').textContent = file.type.split('/')[1].toUpperCase();
+    dropZone.style.display = 'none';
+    canvasWrap.style.display = 'block';
+    resetSel();
+    URL.revokeObjectURL(url);
+  };
+  image.src = url;
+}
+
+function renderCanvas() {
+  const area = document.getElementById('canvas-area');
+  const maxW = area.clientWidth - 40;
+  const maxH = area.clientHeight - 40;
+  scale = Math.min(1, maxW / origW, maxH / origH);
+  mainCanvas.width  = Math.round(origW * scale);
+  mainCanvas.height = Math.round(origH * scale);
+  const ctx = mainCanvas.getContext('2d');
+  ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+  ctx.drawImage(img, 0, 0, mainCanvas.width, mainCanvas.height);
+  document.getElementById('scale-info').textContent = (scale * 100).toFixed(0) + '%';
+}
+
+// ── Selection ─────────────────────────────────────────────────────────────────
+
+function resetSel() {
+  sel = { x:0, y:0, w:mainCanvas.width, h:mainCanvas.height, active:true };
+  updateSelBox();
+  updateInputs();
+  btnCrop.disabled = false;
+}
+
+function updateSelBox() {
+  if (!sel.active) { selBox.style.display = 'none'; return; }
+  selBox.style.display = 'block';
+  selBox.style.left   = sel.x + 'px';
+  selBox.style.top    = sel.y + 'px';
+  selBox.style.width  = Math.abs(sel.w) + 'px';
+  selBox.style.height = Math.abs(sel.h) + 'px';
+  // size badge
+  const px = Math.round(Math.abs(sel.w) / scale);
+  const py = Math.round(Math.abs(sel.h) / scale);
+  sizeBadge.textContent = `${px} × ${py} px`;
+  sizeBadge.style.display = 'block';
+}
+
+function updateInputs() {
+  const x = Math.round(Math.min(sel.x, sel.x + sel.w) / scale);
+  const y = Math.round(Math.min(sel.y, sel.y + sel.h) / scale);
+  const w = Math.round(Math.abs(sel.w) / scale);
+  const h = Math.round(Math.abs(sel.h) / scale);
+  inpX.value = x; inpY.value = y;
+  inpW.value = w; inpH.value = h;
+}
+
+// Mouse events on canvas wrapper
+canvasWrap.addEventListener('mousedown', onMouseDown);
+document.addEventListener('mousemove', onMouseMove);
+document.addEventListener('mouseup',   onMouseUp);
+
+// Handle resize via handles
+selBox.querySelectorAll('.handle').forEach(h => {
+  h.addEventListener('mousedown', e => {
+    e.stopPropagation();
+    resizing = true;
+    resizeDir = h.dataset.dir;
+    dragStart = getRelPos(e);
+    selStart = {...sel};
+  });
+});
+
+// Move selection
+selBox.addEventListener('mousedown', e => {
+  if (e.target.classList.contains('handle')) return;
+  moving = true;
+  dragStart = getRelPos(e);
+  selStart = {...sel};
+  e.stopPropagation();
+});
+
+function getRelPos(e) {
+  const rect = canvasWrap.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function onMouseDown(e) {
+  if (!img) return;
+  const p = getRelPos(e);
+  dragging = true;
+  dragStart = p;
+  sel = { x: p.x, y: p.y, w: 0, h: 0, active: false };
+}
+
+function onMouseMove(e) {
+  if (!img) return;
+  const p = getRelPos(e);
+  const cw = mainCanvas.width, ch = mainCanvas.height;
+
+  if (dragging) {
+    let w = p.x - dragStart.x;
+    let h = p.y - dragStart.y;
+    if (lockedRatio) {
+      const sign = (w < 0 ? -1 : 1);
+      h = sign * Math.abs(w) / lockedRatio;
+    }
+    sel = { x: dragStart.x, y: dragStart.y, w, h, active: true };
+    clampSel();
+    updateSelBox(); updateInputs();
+  }
+
+  if (moving) {
+    const dx = p.x - dragStart.x;
+    const dy = p.y - dragStart.y;
+    sel.x = clamp(selStart.x + dx, 0, cw - Math.abs(selStart.w));
+    sel.y = clamp(selStart.y + dy, 0, ch - Math.abs(selStart.h));
+    updateSelBox(); updateInputs();
+  }
+
+  if (resizing) {
+    const dx = p.x - dragStart.x;
+    const dy = p.y - dragStart.y;
+    let { x, y, w, h } = selStart;
+
+    if (resizeDir.includes('e')) w += dx;
+    if (resizeDir.includes('s')) h += dy;
+    if (resizeDir.includes('w')) { x += dx; w -= dx; }
+    if (resizeDir.includes('n')) { y += dy; h -= dy; }
+
+    if (lockedRatio) {
+      if (resizeDir === 'e' || resizeDir === 'w') h = w / lockedRatio;
+      else if (resizeDir === 'n' || resizeDir === 's') w = h * lockedRatio;
+      else h = w / lockedRatio;
+    }
+
+    sel = { x, y, w, h, active: true };
+    clampSel();
+    updateSelBox(); updateInputs();
+  }
+}
+
+function onMouseUp() {
+  if (dragging && sel.active && (Math.abs(sel.w) > 4 || Math.abs(sel.h) > 4)) {
+    normalizeNeg();
+    btnCrop.disabled = false;
+  }
+  dragging = false; moving = false; resizing = false;
+}
+
+function normalizeNeg() {
+  if (sel.w < 0) { sel.x += sel.w; sel.w = -sel.w; }
+  if (sel.h < 0) { sel.y += sel.h; sel.h = -sel.h; }
+}
+
+function clampSel() {
+  const cw = mainCanvas.width, ch = mainCanvas.height;
+  sel.x = clamp(sel.x, 0, cw);
+  sel.y = clamp(sel.y, 0, ch);
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+// ── Inputs → selection sync ───────────────────────────────────────────────────
+[inpX, inpY, inpW, inpH].forEach(el => el.addEventListener('input', () => {
+  const x = (+inpX.value) * scale;
+  const y = (+inpY.value) * scale;
+  const w = (+inpW.value) * scale;
+  const h = (+inpH.value) * scale;
+  sel = { x, y, w, h, active: true };
+  updateSelBox();
+}));
+
+// ── Ratio buttons ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.ratio-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const r = btn.dataset.ratio;
+    if (r === 'free') { lockedRatio = null; return; }
+    const [a, b2] = r.split(':').map(Number);
+    lockedRatio = a / b2;
+  });
+});
+
+// ── Format buttons ────────────────────────────────────────────────────────────
+const fmtTip = document.getElementById('fmt-tip');
+document.querySelectorAll('.fmt-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    outputFmt = btn.dataset.fmt;
+    if (outputFmt === 'image/png')  fmtTip.textContent = 'PNG 保留透明通道';
+    if (outputFmt === 'image/jpeg') fmtTip.textContent = 'JPEG 不支持透明，背景填白';
+    if (outputFmt === 'image/webp') fmtTip.textContent = 'WEBP 保留透明通道';
+  });
+});
+
+// ── Crop ─────────────────────────────────────────────────────────────────────
+btnCrop.addEventListener('click', doCrop);
+
+function doCrop() {
+  if (!img || !sel.active) return;
+  normalizeNeg();
+
+  // Real pixel coordinates
+  const rx = Math.round(sel.x / scale);
+  const ry = Math.round(sel.y / scale);
+  const rw = Math.round(sel.w / scale);
+  const rh = Math.round(sel.h / scale);
+
+  if (rw < 1 || rh < 1) return;
+
+  const out = document.createElement('canvas');
+  out.width  = rw;
+  out.height = rh;
+  const ctx = out.getContext('2d');
+
+  if (outputFmt === 'image/jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, rw, rh);
+  }
+  // drawImage preserves alpha for PNG/WEBP automatically
+  ctx.drawImage(img, rx, ry, rw, rh, 0, 0, rw, rh);
+
+  // Preview
+  prevWrap.style.display = 'flex';
+  prevWrap.style.flexDirection = 'column';
+  prevCanvas.width  = rw;
+  prevCanvas.height = rh;
+  const pCtx = prevCanvas.getContext('2d');
+  pCtx.clearRect(0, 0, rw, rh);
+  pCtx.drawImage(out, 0, 0);
+  prevInfo.textContent = `${rw} × ${rh} · ${outputFmt.split('/')[1].toUpperCase()}`;
+
+  // Store for download
+  btnDownload.dataset.url = '';
+  out.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    btnDownload.dataset.url = url;
+  }, outputFmt, 0.95);
+}
+
+btnDownload.addEventListener('click', () => {
+  const url = btnDownload.dataset.url;
+  if (!url) return;
+  const ext = outputFmt.split('/')[1];
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cropped.${ext}`;
+  a.click();
+});
+
+// ── Reset / Clear ─────────────────────────────────────────────────────────────
+btnReset.addEventListener('click', () => {
+  if (img) resetSel();
+});
+
+btnClear.addEventListener('click', () => {
+  img = null;
+  sel = { active: false };
+  selBox.style.display = 'none';
+  canvasWrap.style.display = 'none';
+  dropZone.style.display = 'flex';
+  prevWrap.style.display = 'none';
+  fileInput.value = '';
+  btnCrop.disabled = true;
+  document.getElementById('orig-size').textContent = '—';
+  document.getElementById('scale-info').textContent = '—';
+  document.getElementById('fmt-info').textContent = '—';
+});
+
+// ── Resize observer ───────────────────────────────────────────────────────────
+const ro = new ResizeObserver(() => { if (img) { renderCanvas(); resetSel(); } });
+ro.observe(document.getElementById('canvas-area'));
+</script>
+</body>
+</html>

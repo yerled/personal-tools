@@ -1,0 +1,5 @@
+JSON 格式化页移植自 FeHelper（前端助手）开源扩展：
+https://github.com/zxlie/FeHelper
+Chrome 扩展 ID: pkgccpejnmalmdinmhkkfafefagiiiad
+
+已做离线适配：去掉 chrome.* 依赖与 ES Module，AI 能力改为占位禁用。
